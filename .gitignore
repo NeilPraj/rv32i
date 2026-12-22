@@ -2,5 +2,5 @@ verible.filelist
 vhdl_ls.toml
 work/
 transcript
-vsim.wls
+vsim.wlf
 
