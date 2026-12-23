@@ -3,4 +3,5 @@ vhdl_ls.toml
 work/
 transcript
 vsim.wlf
+quartus/alu
 

@@ -42,23 +42,43 @@ alu dut (
 
 
 initial begin
-    check(32'd32, 32'd32, ALU_ADD, 32'd64);
-    check(32'hFFFFFFFF, 32'h00000001, ALU_ADD, 32'd0);
-    check(32'h7FFFFFFF, 32'h00000001, ALU_ADD, 32'h80000000);
+    // ADD: basic, wraparound, carry into the sign bit
+    check(32'd2,        32'd3,        ALU_ADD,  32'd5);
+    check(32'hFFFFFFFF, 32'd1,        ALU_ADD,  32'd0);
+    check(32'h7FFFFFFF, 32'd1,        ALU_ADD,  32'h80000000);
 
-    check(32'd32, 32'd32, ALU_SUB, 32'd0);
-    check(32'd3, 32'd5, ALU_SUB, 32'hFFFFFFFE);
-    check(32'd0, 32'hFFFFFFFF, ALU_SUB, 32'hFFFFFFFF);
+    // SUB: operand order, negative result, borrow through all bits
+    check(32'd5,        32'd3,        ALU_SUB,  32'd2);
+    check(32'd3,        32'd5,        ALU_SUB,  32'hFFFFFFFE);
+    check(32'd0,        32'd1,        ALU_SUB,  32'hFFFFFFFF);
 
-    check(32'd0, 32'd1, ALU_SLL, 32'd1);
-    check(32'd1, 32'd31, ALU_SLL, 32'h80000000);
-    check(32'd1, 32'd33, ALU_SLL, 32'd2);
+    // SLL: smallest shift, largest shift, only the low 5 bits of b count
+    check(32'd1,        32'd0,        ALU_SLL,  32'd1);
+    check(32'd1,        32'd31,       ALU_SLL,  32'h80000000);
+    check(32'd1,        32'd33,       ALU_SLL,  32'd2);
 
-    check(32'h80000000, 32'd33, ALU_SRL, 32'h40000000);
-    $display("Finished running tasks");
+    // SRL fills with zeros, SRA fills with the sign bit
+    check(32'h80000000, 32'd4,        ALU_SRL,  32'h08000000);
+    check(32'h80000000, 32'd33,       ALU_SRL,  32'h40000000);
+    check(32'h80000000, 32'd4,        ALU_SRA,  32'hF8000000);
+    check(32'h80000000, 32'd33,       ALU_SRA,  32'hC0000000);
+    check(32'h40000000, 32'd4,        ALU_SRA,  32'h04000000);
 
+    // SLT is signed (-1 < 1), SLTU is unsigned (4294967295 > 1)
+    check(32'hFFFFFFFF, 32'd1,        ALU_SLT,  32'd1);
+    check(32'hFFFFFFFF, 32'd1,        ALU_SLTU, 32'd0);
+    check(32'd5,        32'd5,        ALU_SLT,  32'd0);
+    check(32'd5,        32'd5,        ALU_SLTU, 32'd0);
 
+    // Bitwise: same inputs, three different answers
+    check(32'hFF00FF00, 32'h0F0F0F0F, ALU_AND,  32'h0F000F00);
+    check(32'hFF00FF00, 32'h0F0F0F0F, ALU_OR,   32'hFF0FFF0F);
+    check(32'hFF00FF00, 32'h0F0F0F0F, ALU_XOR,  32'hF00FF00F);
+
+    // Unused operation code gives 0
+    check(32'd5,        32'd3,        4'b1111,  32'd0);
+
+    $display("alu_tb finished");
     $finish;
-
 end
 endmodule
