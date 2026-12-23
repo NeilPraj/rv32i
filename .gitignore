@@ -3,5 +3,4 @@ vhdl_ls.toml
 work/
 transcript
 vsim.wlf
-.rules_verible_lint
 

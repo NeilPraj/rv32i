@@ -13,13 +13,15 @@ entity alu is
 end entity; 
 
 architecture rtl of alu is
+    signal shift_operand : std_logic_vector(4 downto 0); 
 begin
     op_sel : process(all)
     begin
+        shift_operand <= i_opB(4 downto 0); 
         case i_alu_op is
             when ALU_ADD => o_res <= std_logic_vector(signed(i_opA) + signed(i_opB));
             when ALU_SUB => o_res <= std_logic_vector(signed(i_opA) - signed(i_opB));
-            when ALU_SLL => o_res <= std_logic_vector(shift_left(unsigned(i_opA), to_integer(unsigned(i_opB)))); 
+            when ALU_SLL => o_res <= std_logic_vector(shift_left(unsigned(i_opA), to_integer(unsigned(shift_operand)))); 
             when ALU_SLT => if signed(i_opA) < signed(i_opB) then 
                 o_res <= x"00000001";
             else 
@@ -31,8 +33,8 @@ begin
                 o_res <= (others => '0');
             end if;
             when ALU_XOR => o_res <= i_opA xor i_opB; 
-            when ALU_SRL => o_res <= std_logic_vector(shift_right(unsigned(i_opA), to_integer(unsigned(i_opB)))); 
-            when ALU_SRA => o_res <= std_logic_vector(shift_right(signed(i_opA), to_integer(unsigned(i_opB)))); 
+            when ALU_SRL => o_res <= std_logic_vector(shift_right(unsigned(i_opA), to_integer(unsigned(shift_operand)))); 
+            when ALU_SRA => o_res <= std_logic_vector(shift_right(signed(i_opA), to_integer(unsigned(shift_operand)))); 
             when ALU_OR  => o_res <= i_opA or i_opB; 
             when ALU_AND => o_res <= i_opA and i_opb; 
             when others => o_res <= (others => '0'); 

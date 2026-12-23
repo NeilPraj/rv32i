@@ -1,6 +1,6 @@
 #!/usr/bin/env zsh
-#set -e
 
+set -e
 cd "$(dirname "$0")/.."
 
 vcom -2008 rtl/rv32i_pkg.vhd rtl/alu.vhd 
