@@ -15,9 +15,9 @@ end entity;
 architecture rtl of alu is
     signal shift_operand : std_logic_vector(4 downto 0); 
 begin
+    shift_operand <= i_opB(4 downto 0); 
     op_sel : process(all)
     begin
-        shift_operand <= i_opB(4 downto 0); 
         case i_alu_op is
             when ALU_ADD => o_res <= std_logic_vector(signed(i_opA) + signed(i_opB));
             when ALU_SUB => o_res <= std_logic_vector(signed(i_opA) - signed(i_opB));

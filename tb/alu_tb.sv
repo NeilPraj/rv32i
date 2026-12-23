@@ -25,14 +25,38 @@ alu dut (
    localparam logic [3:0] ALU_OR   = 4'b1000;
    localparam logic [3:0] ALU_AND  = 4'b1001;
 
+
+    task automatic check(input logic [31 : 0] a, input logic [31 : 0] b,
+            input logic [3:0] op,
+            input logic [31 : 0] expected);
+
+        i_opA = a;
+        i_opB = b;
+        i_alu_op = op;
+        #1
+        assert(o_res === expected)
+            else $error("a = %0d b = %0d op = %0b | got %0d, expected %0d",
+                a, b, op, o_res, expected);
+    endtask
+
+
+
 initial begin
-    i_alu_op = ALU_ADD;
-    i_opA = 32'd32;
-    i_opB = 32'd32;
-    #10
-    $display("aluOP = %0b | opA = %0x | opB = %0x || res = %0x", i_alu_op, i_opA, i_opB, o_res);
-    assert (o_res == 32'd64)
-        else $error("Basic addition failure. Expected 64 got %0d", o_res);
+    check(32'd32, 32'd32, ALU_ADD, 32'd64);
+    check(32'hFFFFFFFF, 32'h00000001, ALU_ADD, 32'd0);
+    check(32'h7FFFFFFF, 32'h00000001, ALU_ADD, 32'h80000000);
+
+    check(32'd32, 32'd32, ALU_SUB, 32'd0);
+    check(32'd3, 32'd5, ALU_SUB, 32'hFFFFFFFE);
+    check(32'd0, 32'hFFFFFFFF, ALU_SUB, 32'hFFFFFFFF);
+
+    check(32'd0, 32'd1, ALU_SLL, 32'd1);
+    check(32'd1, 32'd31, ALU_SLL, 32'h80000000);
+    check(32'd1, 32'd33, ALU_SLL, 32'd2);
+
+    check(32'h80000000, 32'd33, ALU_SRL, 32'h40000000);
+    $display("Finished running tasks");
+
 
     $finish;
 
