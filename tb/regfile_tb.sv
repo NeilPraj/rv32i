@@ -49,11 +49,13 @@ endtask
 
 task automatic write_reg(input logic [4 : 0] addr, input logic[31 : 0] data);
     @(negedge clk);
-    wren = '1;
+    wren = 1'b1;
     wraddr = addr;
     wrdata = data;
 
     @(posedge clk);
+    @(negedge clk);
+    wren = 1'b0;
 endtask
 
 
@@ -96,14 +98,40 @@ initial begin
         $display("Checking register %0d", i);
     end
 
-    $display("Registers are mapped correctly");
 
     //Ensure reads are combinational
     write_reg(5'd1, 32'hDEADBEEF);
     #1 //Pause
     check_read(5'd1, 32'hDEADBEEF, 5'd1, 32'hDEADBEEF);
 
-    $display("Reads are combinational");
+
+    //Check that x0 can't be overwritten
+    write_reg(5'd0, 32'hDEADBEEF);
+    check_read(5'd0, 32'd0, 5'd0, 32'd0);
+
+    //Check wren
+    write_reg(5'd5, 32'hFFFFFFFF);
+    @(negedge clk);
+    wraddr = 5'd5;
+    wrdata = 32'd0;
+    wren = 1'b0;
+
+    @(posedge clk);
+    @(negedge clk);
+    check_read(5'd5, 32'hFFFFFFFF, 5'd5, 32'hFFFFFFFF);
+
+
+    write_reg(5'd6, 32'd0);
+    @(negedge clk);
+    wraddr = 5'd6;
+    wrdata = 32'hFFFFFFFF;
+    wren = 1'b1;
+    check_read(5'd6, 32'd0, 5'd6, 32'd0);
+    @(posedge clk);
+    check_read(5'd6, 32'hFFFFFFFF, 5'd6, 32'hFFFFFFFF);
+
+
+
 
 
 
