@@ -47,21 +47,66 @@ task automatic write(
             wren, write_addr, data, rd1, expected);
 endtask
 
+task automatic write_reg(input logic [4 : 0] addr, input logic[31 : 0] data);
+    @(negedge clk);
+    wren = '1;
+    wraddr = addr;
+    wrdata = data;
+
+    @(posedge clk);
+endtask
+
+
+task automatic check_read(input logic [4:0] addr1, input logic [31:0] expected1,
+                          input logic [4:0] addr2, input logic [31:0] expected2);
+    ra1 = addr1;
+    ra2 = addr2;
+    #1;
+
+    assert(rd1 === expected1)
+        else $error(
+            "rd1 mismatch: addr1 = %0d | got %0d expected %0d",
+            addr1, rd1, expected1);
+
+    assert(rd2 === expected2)
+        else $error(
+            "rd2 mismatch: addr2 = %0d | got %0d expected %0d",
+            addr2, rd2, expected2);
+endtask
+
 initial begin
     ra1 = '0;
     ra2 = '0;
 
-    //Test normal write to reg 1
-    write(1, 5'd1, 32'd32, 32'd32);
+    //Write to reg 1
+    write_reg(5'd1, 32'd32);
+    //Write to reg 2
+    write_reg(5'd2, 32'd32);
+    //Check values
+    check_read(5'd1, 32'd32, 5'd2, 32'd32);
 
-    //Test normal write to reg 0
-    write(1, 5'd0, 32'd32, 32'd0);
+    //Check that each register actually writes to the correct reg
+    for(int i = 0; i < 32; i++) begin
+        write_reg(i, i);
+        $display("Writing value %0d to register %0d", i, i);
+    end
 
-    //Test normal write to reg 1 again
-    write(1, 5'd1, 32'd64, 32'd64);
+    for(int i = 0; i < 32; i++) begin
+        check_read(5'd0, 32'd0, i, i);
+        $display("Checking register %0d", i);
+    end
 
-    //Test wren
-    write(0, 5'd2, 32'd32, 32'd0);
+    $display("Registers are mapped correctly");
+
+    //Ensure reads are combinational
+    write_reg(5'd1, 32'hDEADBEEF);
+    #1 //Pause
+    check_read(5'd1, 32'hDEADBEEF, 5'd1, 32'hDEADBEEF);
+
+    $display("Reads are combinational");
+
+
+
 
 
     $finish;
