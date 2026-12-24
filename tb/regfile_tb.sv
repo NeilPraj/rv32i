@@ -22,6 +22,7 @@ regfile dut (
     .o_rd2    (rd2)
 );
 
+initial clk = 1'b0;
 always #5 clk = ~clk;
 
 task automatic write(
@@ -47,7 +48,21 @@ task automatic write(
 endtask
 
 initial begin
+    ra1 = '0;
+    ra2 = '0;
+
+    //Test normal write to reg 1
     write(1, 5'd1, 32'd32, 32'd32);
+
+    //Test normal write to reg 0
+    write(1, 5'd0, 32'd32, 32'd0);
+
+    //Test normal write to reg 1 again
+    write(1, 5'd1, 32'd64, 32'd64);
+
+    //Test wren
+    write(0, 5'd2, 32'd32, 32'd0);
+
 
     $finish;
 end
