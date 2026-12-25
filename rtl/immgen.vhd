@@ -20,6 +20,7 @@ begin
             when IMM_S => o_imm <= std_logic_vector(resize(signed(i_instr(31 downto 25) & i_instr(11 downto 7)),32));
             when IMM_U => o_imm <= std_logic_vector(i_instr(31 downto 12) & x"000"); 
             when IMM_B => o_imm <= std_logic_vector(resize(signed(i_instr(31) & i_instr(7) & i_instr(30 downto 25) & i_instr(11 downto 8) & "0"), 32)); 
+            when IMM_J => o_imm <= std_logic_vector(resize(signed(i_instr(31) & i_instr(19 downto 12) & i_instr(20) & i_instr(30 downto 21) & "0"),32));
             when others => o_imm <= (others => '0'); 
         end case; 
 
