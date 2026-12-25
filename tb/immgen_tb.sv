@@ -38,6 +38,8 @@ initial begin
     check(32'h02512223, IMM_S, 32'h00000024);
     check(32'hFEDC_B2B7, IMM_U, 32'hFEDC_B000);
     check(32'h1234_52B7, IMM_U, 32'h1234_5000);
+    check(32'hFE20_8CE3, IMM_B, 32'hFFFF_FFF8);  // beq x1, x2, -8
+    check(32'h0020_8AE3, IMM_B, 32'h0000_0814);  // beq x1, x2, 2068
 
     // instr = 32'hFFE08093;
     // instr_type = 3'b000;
