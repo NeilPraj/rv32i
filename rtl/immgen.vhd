@@ -18,6 +18,7 @@ begin
         case i_instr_type is
             when IMM_I => o_imm <= std_logic_vector(resize(signed(i_instr(31 downto 20)),32));  
             when IMM_S => o_imm <= std_logic_vector(resize(signed(i_instr(31 downto 25) & i_instr(11 downto 7)),32));
+            when IMM_U => o_imm <= std_logic_vector(i_instr(31 downto 12) & x"000"); 
             when others => o_imm <= (others => '0'); 
         end case; 
 

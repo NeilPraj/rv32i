@@ -25,7 +25,7 @@ task automatic check(
     instr_type = instruction_type;
     instr = instruction;
     #1
-    $display("instr = %0h instr_type = %0b| imm = %0h, expected %0h",
+    $display("instr = %0h instr_type = %0b | imm = %0h, expected %0h",
         instr, instr_type, imm, expected);
 
     assert(imm === expected)
@@ -34,8 +34,10 @@ endtask
 
 initial begin
 
-    check(32'hFFE0893, IMM_I, 32'hFFFFFFFE);
-    check(32'h0251223, IMM_S, 32'h00000024);
+    check(32'hFFE08093, IMM_I, 32'hFFFFFFFE);
+    check(32'h02512223, IMM_S, 32'h00000024);
+    check(32'hFEDC_B2B7, IMM_U, 32'hFEDC_B000);
+    check(32'h1234_52B7, IMM_U, 32'h1234_5000);
 
     // instr = 32'hFFE08093;
     // instr_type = 3'b000;
