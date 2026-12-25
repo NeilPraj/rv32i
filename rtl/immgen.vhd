@@ -1,18 +1,28 @@
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
+use work.rv32i_pkg.all; 
 
 entity immgen is 
     port(
         i_instr : in std_logic_vector(31 downto 0);
+        i_instr_type : in std_logic_vector(2 downto 0);
         o_imm : out std_logic_vector(31 downto 0)
     );
 end entity immgen;
 
 architecture rtl of immgen is
-    signal i_type_shifted : signed(11 downto 0); 
 begin
-    i_type_shifted <= resize(shift_right(signed(i_instr), 20), 12); 
-    o_imm <= std_logic_vector(resize(i_type_shifted, 32)); 
+    gen_imm : process(all)
+    begin
+        case i_instr_type is
+            when IMM_I => o_imm <= std_logic_vector(resize(signed(i_instr(31 downto 20)),32));  
+            when IMM_S => o_imm <= std_logic_vector(resize(signed(i_instr(31 downto 25) & i_instr(11 downto 7)),32));
+            when others => o_imm <= (others => '0'); 
+        end case; 
+
+    end process gen_imm;
+    --i_type_shifted <= resize(shift_right(signed(i_instr), 20), 12); 
+    --o_imm <= std_logic_vector(resize(i_type_shifted, 32)); 
 
 end architecture rtl; 

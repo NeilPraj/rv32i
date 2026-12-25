@@ -12,4 +12,13 @@ package rv32i_pkg is
    constant ALU_SRA  : std_logic_vector(3 downto 0) := "0111";
    constant ALU_OR   : std_logic_vector(3 downto 0) := "1000";
    constant ALU_AND  : std_logic_vector(3 downto 0) := "1001";
+
+   constant IMM_I : std_logic_vector(2 downto 0) := "000"; -- I-type (ADDI, LW, JALR, etc.)
+   constant IMM_S : std_logic_vector(2 downto 0) := "001"; -- S-type (SB, SH, SW)
+   constant IMM_B : std_logic_vector(2 downto 0) := "010"; -- B-type (BEQ, BNE, BLT, BGE, etc.)
+   constant IMM_U : std_logic_vector(2 downto 0) := "011"; -- U-type (LUI, AUIPC)
+   constant IMM_J : std_logic_vector(2 downto 0) := "100"; -- J-type (JAL)
+
+
+
 end package; 
