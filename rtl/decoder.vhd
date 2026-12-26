@@ -7,14 +7,14 @@ entity decoder is
     port(
         i_instr : in std_logic_vector(31 downto 0);
 
-        o_opcode : out std_logic_vector(6 downto 0);
-        o_alu_op : out std_logic_vector(3 downto 0);
-        o_alu_rs1 : out std_logic_vector(4 downto 0);
-        o_alu_rs2 : out std_logic_vector(4 downto 0);
-        o_rd : out std_logic_vector(4 downto 0);
-        o_wren : out std_logic;
-        o_imm_type : out std_logic_vector(2 downto 0);
-        o_invalid_instr : out std_logic
+        o_opcode : out std_logic_vector(6 downto 0) := (others => '0');
+        o_alu_op : out std_logic_vector(3 downto 0) := (others => '0');
+        o_alu_rs1 : out std_logic_vector(4 downto 0) := (others => '0');
+        o_alu_rs2 : out std_logic_vector(4 downto 0) := (others => '0');
+        o_rd : out std_logic_vector(4 downto 0) := (others => '0');
+        o_wren : out std_logic := '0';
+        o_imm_type : out std_logic_vector(2 downto 0) := (others => '0');
+        o_invalid_instr : out std_logic := '1'
         );
 end entity decoder;
 
@@ -32,10 +32,10 @@ begin
     rd <= i_instr(11 downto 7);
     rs1 <= i_instr(19 downto 15);
     rs2 <= i_instr(24 downto 20);
-    o_invalid_instr <= '0';
-    o_wren <= '0';
     decode_instr : process(all)
     begin
+        o_wren <= '0';
+
         case opcode is 
             when R_TYPE => 
                 o_rd <= rd;
@@ -47,40 +47,50 @@ begin
                     when 3x"0" =>
                         if funct7 = 7x"00" then
                             o_alu_op <= ALU_ADD;
+                            o_invalid_instr <= '0';
                         elsif funct7 = 7x"20" then
                             o_alu_op <= ALU_SUB;
+                            o_invalid_instr <= '0';
                         end if; 
                     when 3x"1" =>
                         if funct7 = 7x"00" then
                             o_alu_op <= ALU_SLL;
+                            o_invalid_instr <= '0';
                         end if;
                     when 3x"2" =>
                         if funct7 = 7x"00" then
                             o_alu_op <= ALU_SLT;
+                            o_invalid_instr <= '0';
                         end if;
                     when 3x"3" =>
                         if funct7 = 7x"00" then
                             o_alu_op <= ALU_SLTU;
+                            o_invalid_instr <= '0';
                         end if;
                     when 3x"4" =>
                         if funct7 = 7x"00" then
                             o_alu_op <= ALU_XOR;
+                            o_invalid_instr <= '0';
                         end if;
                     when 3x"5" =>
                         if funct7 = 7x"00" then
                             o_alu_op <= ALU_SRL;
+                            o_invalid_instr <= '0';
                         elsif funct7 = 7x"20" then
                             o_alu_op <= ALU_SRA;
+                            o_invalid_instr <= '0';
                         end if;
                     when 3x"6" =>
                         if funct7 = 7x"00" then
                             o_alu_op <= ALU_OR;
+                            o_invalid_instr <= '0';
                         end if;
                     when 3x"7" =>
-                        if funct7 = x"00" then
+                        if funct7 = 7x"00" then
                             o_alu_op <= ALU_AND;
+                            o_invalid_instr <= '0';
                         end if;
-                    when others => o_invalid_instr <= '1';
+                    when others => null;
                 end case;
             when others => o_invalid_instr <= '1';
         end case;
