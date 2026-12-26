@@ -8,11 +8,11 @@ entity decoder is
         i_instr : in std_logic_vector(31 downto 0);
 
         o_opcode : out std_logic_vector(6 downto 0);
-        o_branch : out std_logic;
         o_alu_op : out std_logic_vector(3 downto 0);
         o_alu_rs1 : out std_logic_vector(4 downto 0);
         o_alu_rs2 : out std_logic_vector(4 downto 0);
-        o_alu_rd : out std_logic_vector(4 downto 0);
+        o_rd : out std_logic_vector(4 downto 0);
+        o_wren : out std_logic;
         o_imm_type : out std_logic_vector(2 downto 0);
         o_invalid_instr : out std_logic
         );
@@ -32,48 +32,51 @@ begin
     rd <= i_instr(11 downto 7);
     rs1 <= i_instr(19 downto 15);
     rs2 <= i_instr(24 downto 20);
+    o_invalid_instr <= '0';
+    o_wren <= '0';
     decode_instr : process(all)
     begin
         case opcode is 
             when R_TYPE => 
-                o_alu_rd <= rd;
+                o_rd <= rd;
                 o_alu_rs1 <= rs1;
                 o_alu_rs2 <= rs2;
                 o_imm_type <= IMM_I;
+                o_wren <= '1';
                 case funct3 is
-                    when x"0" =>
-                        if funct7 = x"00" then
+                    when 3x"0" =>
+                        if funct7 = 7x"00" then
                             o_alu_op <= ALU_ADD;
-                        elsif funct7 = x"20" then
+                        elsif funct7 = 7x"20" then
                             o_alu_op <= ALU_SUB;
                         end if; 
-                    when x"1" =>
-                        if funct7 = x"00" then
+                    when 3x"1" =>
+                        if funct7 = 7x"00" then
                             o_alu_op <= ALU_SLL;
                         end if;
-                    when x"2" =>
-                        if funct7 = x"00" then
+                    when 3x"2" =>
+                        if funct7 = 7x"00" then
                             o_alu_op <= ALU_SLT;
                         end if;
-                    when x"3" =>
-                        if funct7 = x"00" then
+                    when 3x"3" =>
+                        if funct7 = 7x"00" then
                             o_alu_op <= ALU_SLTU;
                         end if;
-                    when x"4" =>
-                        if funct7 = x"00" then
+                    when 3x"4" =>
+                        if funct7 = 7x"00" then
                             o_alu_op <= ALU_XOR;
                         end if;
-                    when x"5" =>
-                        if funct7 = x"00" then
+                    when 3x"5" =>
+                        if funct7 = 7x"00" then
                             o_alu_op <= ALU_SRL;
-                        elsif funct7 = x"20" then
+                        elsif funct7 = 7x"20" then
                             o_alu_op <= ALU_SRA;
                         end if;
-                    when x"6" =>
-                        if funct7 = x"00" then
+                    when 3x"6" =>
+                        if funct7 = 7x"00" then
                             o_alu_op <= ALU_OR;
                         end if;
-                    when x"7" =>
+                    when 3x"7" =>
                         if funct7 = x"00" then
                             o_alu_op <= ALU_AND;
                         end if;
