@@ -24,11 +24,8 @@ begin
     write : process(i_clk)
     begin
         if rising_edge(i_clk) then
-            if i_wren = '1' then
+            if i_wren = '1' and unsigned(i_wraddr) /= 0 then
                 regs(to_integer(unsigned(i_wraddr))) <= i_wrdata; 
-                if unsigned(i_wraddr) = 0 then 
-                    regs(0) <= (others => '0');
-                end if; 
             end if;  
         end if; 
     end process write; 
