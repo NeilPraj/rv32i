@@ -43,7 +43,7 @@ begin
         o_wren <= '0';
         o_imm_type <= (others => '0');
         
-        o_invalid_instr <= '0';
+        o_invalid_instr <= '1';
 
         case opcode is 
             when R_TYPE => 
@@ -51,8 +51,10 @@ begin
                 o_alu_rs1 <= rs1;
                 o_alu_rs2 <= rs2;
                 o_imm_type <= IMM_I;
-                
+               
+                --Lets be optimistic
                 o_wren <= '1';
+                o_invalid_instr <= '0';
 
                 case r_key is 
                     when 7x"00" & 3x"0" => o_alu_op <= ALU_ADD;
