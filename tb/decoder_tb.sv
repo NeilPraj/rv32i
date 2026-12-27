@@ -26,6 +26,8 @@ decoder dut (
         .o_invalid_instr (invalid_instruction)
     );
 
+int errors = 0;
+
 task automatic check_r_type(
         input string       name,
         input logic [31:0] instr,
@@ -44,7 +46,10 @@ task automatic check_r_type(
             alu_op              === exp_alu_op &&
             wren                === 1'b1       &&
             invalid_instruction === 1'b0)
-    else $error(
+    else
+    begin
+        errors++;
+        $error(
         "[%s] Failed for instr=0x%08h | ", name, instr,
         "opcode: exp=0110011 got=%b | ",   opcode,
         "rs1: exp=%0d got=%0d | ",         exp_rs1, rs1,
@@ -54,6 +59,7 @@ task automatic check_r_type(
         "wren: exp=1 got=%b | ",           wren,
         "invalid: exp=0 got=%b",           invalid_instruction
     );
+    end
 endtask
 
 task automatic check_invalid(
@@ -63,11 +69,15 @@ task automatic check_invalid(
     instruction = instr;
     #1;
 
-    assert (exp_invalid_instr === invalid_instruction)
-    else $error(
+    assert (exp_invalid_instr === invalid_instruction && wren === 1'b0)
+    else begin
+        errors++;
+        $error(
         "[INVALID CHECK] Failed for instr=0x%08h | ", instr,
-        "invalid: exp=%b got=%b",                     exp_invalid_instr, invalid_instruction
+        "invalid: exp=%b got=%b | ",                     exp_invalid_instr, invalid_instruction,
+        "wren: exp=0 got=%b", wren
     );
+    end
 endtask
 
 task automatic test_r_type();
@@ -103,16 +113,17 @@ task automatic test_r_type();
 endtask
 
 task automatic test_invalid();
+    check_invalid(32'hFE20_81B3, 1'b1); // Valid R-type opcode, illegal funct7
     check_invalid(32'h0000_0000, 1'b1); // All zeros (illegal)
     check_invalid(32'hFFFF_FFFF, 1'b1); // All ones (illegal)
-    check_invalid(32'hFE20_81B3, 1'b1); // Valid R-type opcode, illegal funct7
 endtask
 
 initial begin
     test_r_type();
     test_invalid();
 
-    $display("All decoder tests completed.");
+    if (errors == 0) $display("decoder_tb: PASS");
+    else             $display("decoder_tb: FAIL, %0d check(s) failed", errors);
     $finish;
 end
 
