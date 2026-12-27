@@ -86,6 +86,7 @@ task automatic check_op_imm(
             alu_source_a        === 1'b0       &&
             alu_source_b        === 1'b1       &&
             wren                === 1'b1       &&
+            imm_type            === IMM_I      &&
             invalid_instruction === 1'b0)
     else begin
         errors++;
@@ -98,6 +99,7 @@ task automatic check_op_imm(
             "src_a: exp=0 got=%b | ",          alu_source_a,
             "src_b: exp=1 got=%b | ",          alu_source_b,
             "wren: exp=1 got=%b | ",           wren,
+            "imm_type: exp=000 got %b | ",     imm_type,
             "invalid: exp=0 got=%b",           invalid_instruction
         );
     end
@@ -180,12 +182,17 @@ task automatic test_op_imm();
 
     // SLTIU x18, x17, 30      (funct3=011)
     check_op_imm("SLTIU", 32'h01E8_B913, 5'd18, 5'd17, ALU_SLTU);
+
+    // ADDI x1, x2, -5         (funct3=000, negative imm)
+    check_op_imm("ADDI_NEG", 32'hFFB1_0093, 5'd1,  5'd2,  ALU_ADD);
 endtask
 
 task automatic test_invalid();
     check_invalid(32'hFE20_81B3, 1'b1); // Valid R-type opcode, illegal funct7
     check_invalid(32'h0000_0000, 1'b1); // All zeros (illegal)
     check_invalid(32'hFFFF_FFFF, 1'b1); // All ones (illegal)
+    // SLLI x10, x9, 4         (funct3=001, illegal imm[11:5]=0100000)
+    check_invalid(32'h4044_9513, 1'b1);
 endtask
 
 initial begin

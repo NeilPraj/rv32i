@@ -16,7 +16,7 @@ entity decoder is
         o_imm_type : out std_logic_vector(2 downto 0);
         o_invalid_instr : out std_logic;
         o_alu_src_a : out std_logic; -- 0 = REG_A 1 = PC
-        o_alu_src_b : out std_logic -- = = REG_B 1 = IMM
+        o_alu_src_b : out std_logic -- 0 = REG_B 1 = IMM
         );
 end entity decoder;
 
