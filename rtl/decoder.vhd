@@ -46,11 +46,10 @@ begin
         o_invalid_instr <= '1';
 
         case opcode is 
-            when R_TYPE => 
+            when OP_REG => 
                 o_rd <= rd;
                 o_alu_rs1 <= rs1;
                 o_alu_rs2 <= rs2;
-                o_imm_type <= IMM_I;
                
                 --Lets be optimistic
                 o_wren <= '1';
@@ -71,16 +70,46 @@ begin
                         o_wren <= '0';
                         o_invalid_instr <= '1';
                 end case;
+            when OP_IMM =>
+                o_imm_type <= IMM_I;
+                o_alu_rs1 <= rs1;
+                o_rd <= rd; 
+
+                o_wren <= '1';
+                o_invalid_instr <= '0';
+
+                case funct3 is
+                    when 3x"0" => o_alu_op <= ALU_ADD; 
+                    when 3x"1" =>
+                        if funct7 = 7x"00" then
+                            o_alu_op <= ALU_SLL; 
+                        else
+                            o_wren <= '0';
+                            o_invalid_instr <= '1';
+                        end if; 
+                    when 3x"2" => o_alu_op <= ALU_SLT;
+                    when 3x"3" => o_alu_op <= ALU_SLTU;
+                    when 3x"4" => o_alu_op <= ALU_XOR;
+                    when 3x"5" =>
+                        if funct7 = 7x"00" then
+                            o_alu_op <= ALU_SRL;
+                        elsif funct7 = 7x"20" then
+                            o_alu_op <= ALU_SRA;
+                        else
+                            o_wren <= '0';
+                            o_invalid_instr <= '1';
+                        end if;
+                    when 3x"6" => o_alu_op <= ALU_OR;
+                    when 3x"7" => o_alu_op <= ALU_AND;
+                    when others =>
+                        o_wren <= '0';
+                        o_invalid_instr <= '1';
+                end case;
+
             when others => null;
         end case;
     end process decode_instr;
 
     o_opcode <= opcode; 
-
-
-
-
-    
-
 
 end architecture rtl;

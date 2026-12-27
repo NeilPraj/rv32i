@@ -28,7 +28,7 @@ decoder dut (
 
 int errors = 0;
 
-task automatic check_r_type(
+task automatic check_op_reg(
         input string       name,
         input logic [31:0] instr,
         input logic [4:0]  exp_rs1,
@@ -62,6 +62,33 @@ task automatic check_r_type(
     end
 endtask
 
+task automatic check_op_imm(
+        input string       name,
+        input logic [31:0] instr,
+        input logic [4:0]  exp_rd,
+        input logic [4:0]  exp_rs1,
+        input logic [3:0]  exp_alu_op
+);
+    instruction = instr;
+    #1;
+
+    assert (opcode              === 7'b0010011 &&
+            rd                  === exp_rd     &&
+            rs1                 === exp_rs1    &&
+            alu_op              === exp_alu_op &&
+            wren                === 1'b1       &&
+            invalid_instruction === 1'b0)
+    else $error(
+        "[%s] Failed for instr=0x%08h | ", name, instr,
+        "opcode: exp=0010011 got=%b | ",   opcode,
+        "rd: exp=%0d got=%0d | ",          exp_rd, rd,
+        "rs1: exp=%0d got=%0d | ",         exp_rs1, rs1,
+        "alu_op: exp=%b got=%b | ",        exp_alu_op, alu_op,
+        "wren: exp=1 got=%b | ",           wren,
+        "invalid: exp=0 got=%b",           invalid_instruction
+    );
+endtask
+
 task automatic check_invalid(
         input logic [31:0] instr,
         input logic        exp_invalid_instr
@@ -80,36 +107,65 @@ task automatic check_invalid(
     end
 endtask
 
-task automatic test_r_type();
+task automatic test_op_reg();
     // ADD x3, x1, x2      (funct7=0000000, funct3=000)
-    check_r_type("ADD",  32'h0020_81B3, 5'd1,  5'd2,  5'd3,  ALU_ADD);
+    check_op_reg("ADD",  32'h0020_81B3, 5'd1,  5'd2,  5'd3,  ALU_ADD);
 
     // SUB x7, x5, x6      (funct7=0100000, funct3=000)
-    check_r_type("SUB",  32'h4062_83B3, 5'd5,  5'd6,  5'd7,  ALU_SUB);
+    check_op_reg("SUB",  32'h4062_83B3, 5'd5,  5'd6,  5'd7,  ALU_SUB);
 
     // SLL x10, x8, x9     (funct7=0000000, funct3=001)
-    check_r_type("SLL",  32'h0094_1533, 5'd8,  5'd9,  5'd10, ALU_SLL);
+    check_op_reg("SLL",  32'h0094_1533, 5'd8,  5'd9,  5'd10, ALU_SLL);
 
     // SLT x13, x11, x12   (funct7=0000000, funct3=010)
-    check_r_type("SLT",  32'h00C5_A6B3, 5'd11, 5'd12, 5'd13, ALU_SLT);
+    check_op_reg("SLT",  32'h00C5_A6B3, 5'd11, 5'd12, 5'd13, ALU_SLT);
 
     // SLTU x16, x14, x15  (funct7=0000000, funct3=011)
-    check_r_type("SLTU", 32'h00F7_3833, 5'd14, 5'd15, 5'd16, ALU_SLTU);
+    check_op_reg("SLTU", 32'h00F7_3833, 5'd14, 5'd15, 5'd16, ALU_SLTU);
 
     // XOR x19, x17, x18   (funct7=0000000, funct3=100)
-    check_r_type("XOR",  32'h0128_C9B3, 5'd17, 5'd18, 5'd19, ALU_XOR);
+    check_op_reg("XOR",  32'h0128_C9B3, 5'd17, 5'd18, 5'd19, ALU_XOR);
 
     // SRL x22, x20, x21   (funct7=0000000, funct3=101)
-    check_r_type("SRL",  32'h015A_5B33, 5'd20, 5'd21, 5'd22, ALU_SRL);
+    check_op_reg("SRL",  32'h015A_5B33, 5'd20, 5'd21, 5'd22, ALU_SRL);
 
     // SRA x25, x23, x24   (funct7=0100000, funct3=101)
-    check_r_type("SRA",  32'h418B_DCB3, 5'd23, 5'd24, 5'd25, ALU_SRA);
+    check_op_reg("SRA",  32'h418B_DCB3, 5'd23, 5'd24, 5'd25, ALU_SRA);
 
     // OR x28, x26, x27    (funct7=0000000, funct3=110)
-    check_r_type("OR",   32'h01BD_6E33, 5'd26, 5'd27, 5'd28, ALU_OR);
+    check_op_reg("OR",   32'h01BD_6E33, 5'd26, 5'd27, 5'd28, ALU_OR);
 
     // AND x31, x29, x30   (funct7=0000000, funct3=111)
-    check_r_type("AND",  32'h01EE_FFB3, 5'd29, 5'd30, 5'd31, ALU_AND);
+    check_op_reg("AND",  32'h01EE_FFB3, 5'd29, 5'd30, 5'd31, ALU_AND);
+endtask
+
+task automatic test_op_imm();
+    // ADDI x2, x1, 10         (funct3=000)
+    check_op_imm("ADDI",  32'h00A0_8113, 5'd2,  5'd1,  ALU_ADD);
+
+    // XORI x4, x3, -1         (funct3=100)
+    check_op_imm("XORI",  32'hFFF1_C213, 5'd4,  5'd3,  ALU_XOR);
+
+    // ORI x6, x5, 0x0F0       (funct3=110)
+    check_op_imm("ORI",   32'h0F02_E313, 5'd6,  5'd5,  ALU_OR);
+
+    // ANDI x8, x7, 0x0FF      (funct3=111)
+    check_op_imm("ANDI",  32'h0FF3_F413, 5'd8,  5'd7,  ALU_AND);
+
+    // SLLI x10, x9, 4         (funct3=001, imm[11:5]=0000000)
+    check_op_imm("SLLI",  32'h0044_9513, 5'd10, 5'd9,  ALU_SLL);
+
+    // SRLI x12, x11, 5        (funct3=101, imm[11:5]=0000000)
+    check_op_imm("SRLI",  32'h0055_D613, 5'd12, 5'd11, ALU_SRL);
+
+    // SRAI x14, x13, 6        (funct3=101, imm[11:5]=0100000)
+    check_op_imm("SRAI",  32'h4066_D713, 5'd14, 5'd13, ALU_SRA);
+
+    // SLTI x16, x15, 20       (funct3=010)
+    check_op_imm("SLTI",  32'h0147_A813, 5'd16, 5'd15, ALU_SLT);
+
+    // SLTIU x18, x17, 30      (funct3=011)
+    check_op_imm("SLTIU", 32'h01E8_B913, 5'd18, 5'd17, ALU_SLTU);
 endtask
 
 task automatic test_invalid();
@@ -119,8 +175,9 @@ task automatic test_invalid();
 endtask
 
 initial begin
-    test_r_type();
+    test_op_reg();
     test_invalid();
+    test_op_imm();
 
     if (errors == 0) $display("decoder_tb: PASS");
     else             $display("decoder_tb: FAIL, %0d check(s) failed", errors);
