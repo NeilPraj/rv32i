@@ -13,6 +13,8 @@ module decoder_tb;
     logic [2:0]  imm_type;
     logic        wren;
     logic        invalid_instruction;
+    logic        alu_source_a;
+    logic        alu_source_b;
 
 decoder dut (
         .i_instr         (instruction),
@@ -23,7 +25,9 @@ decoder dut (
         .o_rd            (rd),
         .o_wren          (wren),
         .o_imm_type      (imm_type),
-        .o_invalid_instr (invalid_instruction)
+        .o_invalid_instr (invalid_instruction),
+        .o_alu_src_a     (alu_source_a),
+        .o_alu_src_b     (alu_source_b)
     );
 
 int errors = 0;
@@ -44,21 +48,24 @@ task automatic check_op_reg(
             rs2                 === exp_rs2    &&
             rd                  === exp_rd     &&
             alu_op              === exp_alu_op &&
+            alu_source_a        === 1'b0       &&
+            alu_source_b        === 1'b0       &&
             wren                === 1'b1       &&
             invalid_instruction === 1'b0)
-    else
-    begin
+    else begin
         errors++;
         $error(
-        "[%s] Failed for instr=0x%08h | ", name, instr,
-        "opcode: exp=0110011 got=%b | ",   opcode,
-        "rs1: exp=%0d got=%0d | ",         exp_rs1, rs1,
-        "rs2: exp=%0d got=%0d | ",         exp_rs2, rs2,
-        "rd: exp=%0d got=%0d | ",          exp_rd, rd,
-        "alu_op: exp=%b got=%b | ",        exp_alu_op, alu_op,
-        "wren: exp=1 got=%b | ",           wren,
-        "invalid: exp=0 got=%b",           invalid_instruction
-    );
+            "[%s] Failed for instr=0x%08h | ", name, instr,
+            "opcode: exp=0110011 got=%b | ",   opcode,
+            "rs1: exp=%0d got=%0d | ",         exp_rs1, rs1,
+            "rs2: exp=%0d got=%0d | ",         exp_rs2, rs2,
+            "rd: exp=%0d got=%0d | ",          exp_rd, rd,
+            "alu_op: exp=%b got=%b | ",        exp_alu_op, alu_op,
+            "src_a: exp=0 got=%b | ",          alu_source_a,
+            "src_b: exp=0 got=%b | ",          alu_source_b,
+            "wren: exp=1 got=%b | ",           wren,
+            "invalid: exp=0 got=%b",           invalid_instruction
+        );
     end
 endtask
 
@@ -76,17 +83,24 @@ task automatic check_op_imm(
             rd                  === exp_rd     &&
             rs1                 === exp_rs1    &&
             alu_op              === exp_alu_op &&
+            alu_source_a        === 1'b0       &&
+            alu_source_b        === 1'b1       &&
             wren                === 1'b1       &&
             invalid_instruction === 1'b0)
-    else $error(
-        "[%s] Failed for instr=0x%08h | ", name, instr,
-        "opcode: exp=0010011 got=%b | ",   opcode,
-        "rd: exp=%0d got=%0d | ",          exp_rd, rd,
-        "rs1: exp=%0d got=%0d | ",         exp_rs1, rs1,
-        "alu_op: exp=%b got=%b | ",        exp_alu_op, alu_op,
-        "wren: exp=1 got=%b | ",           wren,
-        "invalid: exp=0 got=%b",           invalid_instruction
-    );
+    else begin
+        errors++;
+        $error(
+            "[%s] Failed for instr=0x%08h | ", name, instr,
+            "opcode: exp=0010011 got=%b | ",   opcode,
+            "rd: exp=%0d got=%0d | ",          exp_rd, rd,
+            "rs1: exp=%0d got=%0d | ",         exp_rs1, rs1,
+            "alu_op: exp=%b got=%b | ",        exp_alu_op, alu_op,
+            "src_a: exp=0 got=%b | ",          alu_source_a,
+            "src_b: exp=1 got=%b | ",          alu_source_b,
+            "wren: exp=1 got=%b | ",           wren,
+            "invalid: exp=0 got=%b",           invalid_instruction
+        );
+    end
 endtask
 
 task automatic check_invalid(

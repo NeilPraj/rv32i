@@ -14,7 +14,9 @@ entity decoder is
         o_rd : out std_logic_vector(4 downto 0);
         o_wren : out std_logic;
         o_imm_type : out std_logic_vector(2 downto 0);
-        o_invalid_instr : out std_logic
+        o_invalid_instr : out std_logic;
+        o_alu_src_a : out std_logic; -- 0 = REG_A 1 = PC
+        o_alu_src_b : out std_logic -- = = REG_B 1 = IMM
         );
 end entity decoder;
 
@@ -42,6 +44,9 @@ begin
         o_rd <= (others => '0');
         o_wren <= '0';
         o_imm_type <= (others => '0');
+        
+        o_alu_src_a <= '0';
+        o_alu_src_b <= '0';
         
         o_invalid_instr <= '1';
 
@@ -74,6 +79,9 @@ begin
                 o_imm_type <= IMM_I;
                 o_alu_rs1 <= rs1;
                 o_rd <= rd; 
+
+                o_alu_src_a <= '0';
+                o_alu_src_b <= '1';
 
                 o_wren <= '1';
                 o_invalid_instr <= '0';
