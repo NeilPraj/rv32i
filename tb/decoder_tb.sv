@@ -32,30 +32,27 @@ task automatic check_r_type(
         input logic [4:0]  exp_rs1,
         input logic [4:0]  exp_rs2,
         input logic [4:0]  exp_rd,
-        input logic [3:0]  exp_alu_op,
-        input logic [6:0]  exp_opcode,
-        input logic        exp_wren,
-        input logic        exp_invalid_instr
+        input logic [3:0]  exp_alu_op
 );
     instruction = instr;
     #1;
 
-    assert (exp_opcode        === opcode              &&
-            exp_rs1           === rs1                 &&
-            exp_rs2           === rs2                 &&
-            exp_rd            === rd                  &&
-            exp_alu_op        === alu_op              &&
-            exp_wren          === wren                &&
-            exp_invalid_instr === invalid_instruction)
+    assert (opcode              === 7'b0110011 &&
+            rs1                 === exp_rs1    &&
+            rs2                 === exp_rs2    &&
+            rd                  === exp_rd     &&
+            alu_op              === exp_alu_op &&
+            wren                === 1'b1       &&
+            invalid_instruction === 1'b0)
     else $error(
         "[%s] Failed for instr=0x%08h | ", name, instr,
-        "opcode: exp=%b got=%b | ",        exp_opcode, opcode,
+        "opcode: exp=0110011 got=%b | ",   opcode,
         "rs1: exp=%0d got=%0d | ",         exp_rs1, rs1,
         "rs2: exp=%0d got=%0d | ",         exp_rs2, rs2,
         "rd: exp=%0d got=%0d | ",          exp_rd, rd,
         "alu_op: exp=%b got=%b | ",        exp_alu_op, alu_op,
-        "wren: exp=%b got=%b | ",          exp_wren, wren,
-        "invalid: exp=%b got=%b",          exp_invalid_instr, invalid_instruction
+        "wren: exp=1 got=%b | ",           wren,
+        "invalid: exp=0 got=%b",           invalid_instruction
     );
 endtask
 
@@ -73,43 +70,49 @@ task automatic check_invalid(
     );
 endtask
 
+task automatic test_r_type();
+    // ADD x3, x1, x2      (funct7=0000000, funct3=000)
+    check_r_type("ADD",  32'h0020_81B3, 5'd1,  5'd2,  5'd3,  ALU_ADD);
+
+    // SUB x7, x5, x6      (funct7=0100000, funct3=000)
+    check_r_type("SUB",  32'h4062_83B3, 5'd5,  5'd6,  5'd7,  ALU_SUB);
+
+    // SLL x10, x8, x9     (funct7=0000000, funct3=001)
+    check_r_type("SLL",  32'h0094_1533, 5'd8,  5'd9,  5'd10, ALU_SLL);
+
+    // SLT x13, x11, x12   (funct7=0000000, funct3=010)
+    check_r_type("SLT",  32'h00C5_A6B3, 5'd11, 5'd12, 5'd13, ALU_SLT);
+
+    // SLTU x16, x14, x15  (funct7=0000000, funct3=011)
+    check_r_type("SLTU", 32'h00F7_3833, 5'd14, 5'd15, 5'd16, ALU_SLTU);
+
+    // XOR x19, x17, x18   (funct7=0000000, funct3=100)
+    check_r_type("XOR",  32'h0128_C9B3, 5'd17, 5'd18, 5'd19, ALU_XOR);
+
+    // SRL x22, x20, x21   (funct7=0000000, funct3=101)
+    check_r_type("SRL",  32'h015A_5B33, 5'd20, 5'd21, 5'd22, ALU_SRL);
+
+    // SRA x25, x23, x24   (funct7=0100000, funct3=101)
+    check_r_type("SRA",  32'h418B_DCB3, 5'd23, 5'd24, 5'd25, ALU_SRA);
+
+    // OR x28, x26, x27    (funct7=0000000, funct3=110)
+    check_r_type("OR",   32'h01BD_6E33, 5'd26, 5'd27, 5'd28, ALU_OR);
+
+    // AND x31, x29, x30   (funct7=0000000, funct3=111)
+    check_r_type("AND",  32'h01EE_FFB3, 5'd29, 5'd30, 5'd31, ALU_AND);
+endtask
+
+task automatic test_invalid();
+    check_invalid(32'h0000_0000, 1'b1); // All zeros (illegal)
+    check_invalid(32'hFFFF_FFFF, 1'b1); // All ones (illegal)
+    check_invalid(32'hFE20_81B3, 1'b1); // Valid R-type opcode, illegal funct7
+endtask
+
 initial begin
-    // add x3, x1, x2
-    check_r_type(
-        .name              ("ADD x3, x1, x2"),
-        .instr             (32'h0020_81B3),
-        .exp_rs1           (5'd1),
-        .exp_rs2           (5'd2),
-        .exp_rd            (5'd3),
-        .exp_alu_op        (ALU_ADD),      // Update to match ADD in your rv32i_pkg
-        .exp_opcode        (7'b0110011),
-        .exp_wren          (1'b1),
-        .exp_invalid_instr (1'b0)
-    );
+    test_r_type();
+    test_invalid();
 
-    // sub x7, x5, x6
-    check_r_type(
-        .name              ("SUB x7, x5, x6"),
-        .instr             (32'h4062_83B3),
-        .exp_rs1           (5'd5),
-        .exp_rs2           (5'd6),
-        .exp_rd            (5'd7),
-        .exp_alu_op        (ALU_SUB),      // Update to match SUB in your rv32i_pkg
-        .exp_opcode        (7'b0110011),
-        .exp_wren          (1'b1),
-        .exp_invalid_instr (1'b0)
-    );
-
-    // 1. All zeros — explicitly reserved as illegal in the RISC-V spec
-    check_invalid(32'h0000_0000, 1'b1);
-
-    // 2. All ones — also explicitly reserved as illegal in the RISC-V spec
-    check_invalid(32'hFFFF_FFFF, 1'b1);
-
-    // 3. Valid R-type opcode (0110011), but illegal funct7 (1111111)
-    //    Catches decoders that only check the opcode and ignore funct7
-    check_invalid(32'hFE20_81B3, 1'b1);
-
+    $display("All decoder tests completed.");
     $finish;
 end
 
