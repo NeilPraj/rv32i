@@ -138,6 +138,23 @@ begin
                     o_wren <= '0';
                 end case;
 
+            when OP_STORE =>
+                o_alu_op <= ALU_ADD;
+                o_alu_rs1 <= rs1;
+                o_alu_rs2 <= rs2;
+                o_imm_type <= IMM_S;
+                o_mem_wren <= '1';
+                
+                o_wren <= '1';
+                o_invalid_instr <= '0';
+
+                case funct3 is
+                    when 3x"2" => null;
+                    when others =>
+                        o_invalid_instr <= '1';
+                        o_wren <= '0';
+                end case;
+
                 
 
 
