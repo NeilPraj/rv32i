@@ -53,6 +53,7 @@ begin
         o_invalid_instr <= '1';
 
         o_mem_wren <= '0';
+        o_wb_sel <= WB_ALU;
 
         case opcode is 
             when OP_REG => 
@@ -127,12 +128,14 @@ begin
                 o_alu_src_b <= '1';
                 
                 o_invalid_instr <= '0';
+                o_wren <= '1';
 
                 case funct3 is
                     when 3x"2" => null;
 
                 when others =>
                     o_invalid_instr <= '1';
+                    o_wren <= '0';
                 end case;
 
                 
