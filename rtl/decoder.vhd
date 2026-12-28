@@ -16,7 +16,9 @@ entity decoder is
         o_imm_type : out std_logic_vector(2 downto 0);
         o_invalid_instr : out std_logic;
         o_alu_src_a : out std_logic; -- 0 = REG_A 1 = PC
-        o_alu_src_b : out std_logic -- 0 = REG_B 1 = IMM
+        o_alu_src_b : out std_logic; -- 0 = REG_B 1 = IMM
+        o_mem_wren : out std_logic;
+        o_wb_sel : out std_logic_vector(1 downto 0)
         );
 end entity decoder;
 
@@ -49,6 +51,8 @@ begin
         o_alu_src_b <= '0';
         
         o_invalid_instr <= '1';
+
+        o_mem_wren <= '0';
 
         case opcode is 
             when OP_REG => 
@@ -113,6 +117,16 @@ begin
                         o_wren <= '0';
                         o_invalid_instr <= '1';
                 end case;
+            when OP_LOAD =>
+                o_alu_op <= ALU_ADD;
+                o_alu_rs1 <= rs1;
+                o_rd <= rd;
+                o_imm_type <= IMM_I;
+
+                
+
+
+                
 
             when others => null;
         end case;

@@ -19,8 +19,14 @@ package rv32i_pkg is
    constant IMM_U : std_logic_vector(2 downto 0) := "011"; -- U-type (LUI, AUIPC)
    constant IMM_J : std_logic_vector(2 downto 0) := "100"; -- J-type (JAL)
 
-   constant OP_REG : std_logic_vector(6 downto 0) := "0110011";
-   constant OP_IMM : std_logic_vector(6 downto 0) := "0010011";
+   constant OP_REG   : std_logic_vector(6 downto 0) := "0110011";
+   constant OP_IMM   : std_logic_vector(6 downto 0) := "0010011";
+   constant OP_LOAD  : std_logic_vector(6 downto 0) := "0000011";
+
+
+   constant WB_ALU : std_logic_vector(1 downto 0) := "00";
+   constant WB_MEM : std_logic_vector(1 downto 0) := "01";
+   constant WB_PC4 : std_logic_vector(1 downto 0) := "10";
 
 
 end package; 
