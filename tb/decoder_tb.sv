@@ -15,6 +15,8 @@ module decoder_tb;
     logic        invalid_instruction;
     logic        alu_source_a;
     logic        alu_source_b;
+    logic        mem_wren;
+    logic [1:0]  wb_sel;
 
 decoder dut (
         .i_instr         (instruction),
@@ -27,7 +29,9 @@ decoder dut (
         .o_imm_type      (imm_type),
         .o_invalid_instr (invalid_instruction),
         .o_alu_src_a     (alu_source_a),
-        .o_alu_src_b     (alu_source_b)
+        .o_alu_src_b     (alu_source_b),
+        .o_mem_wren      (mem_wren),
+        .o_wb_sel        (wb_sel)
     );
 
 int errors = 0;
@@ -105,6 +109,82 @@ task automatic check_op_imm(
     end
 endtask
 
+task automatic check_lw(
+        input string       name,
+        input logic [31:0] instr,
+        input logic [4:0]  exp_rd,
+        input logic [4:0]  exp_rs1
+);
+    instruction = instr;
+    #1;
+
+    assert (opcode              === OP_LOAD &&
+            rd                  === exp_rd  &&
+            rs1                 === exp_rs1 &&
+            alu_op              === ALU_ADD &&
+            alu_source_a        === 1'b0    &&
+            alu_source_b        === 1'b1    &&
+            wren                === 1'b1    &&
+            mem_wren            === 1'b0    &&
+            wb_sel              === WB_MEM  &&
+            imm_type            === IMM_I   &&
+            invalid_instruction === 1'b0)
+    else begin
+        errors++;
+        $error(
+            "[%s] Failed for instr=0x%08h | ", name, instr,
+            "opcode: exp=%b got=%b | ",        OP_LOAD, opcode,
+            "rd: exp=%0d got=%0d | ",          exp_rd, rd,
+            "rs1: exp=%0d got=%0d | ",         exp_rs1, rs1,
+            "alu_op: exp=%b got=%b | ",        ALU_ADD, alu_op,
+            "src_a: exp=0 got=%b | ",          alu_source_a,
+            "src_b: exp=1 got=%b | ",          alu_source_b,
+            "wren: exp=1 got=%b | ",           wren,
+            "mem_wren: exp=0 got=%b | ",       mem_wren,
+            "wb_sel: exp=%b got=%b | ",        WB_MEM, wb_sel,
+            "imm_type: exp=%b got=%b | ",      IMM_I, imm_type,
+            "invalid: exp=0 got=%b",           invalid_instruction
+        );
+    end
+endtask
+
+task automatic check_sw(
+        input string       name,
+        input logic [31:0] instr,
+        input logic [4:0]  exp_rs1,
+        input logic [4:0]  exp_rs2
+);
+    instruction = instr;
+    #1;
+
+    assert (opcode              === OP_STORE &&
+            rs1                 === exp_rs1  &&
+            rs2                 === exp_rs2  &&
+            alu_op              === ALU_ADD  &&
+            alu_source_a        === 1'b0     &&
+            alu_source_b        === 1'b1     &&
+            wren                === 1'b0     &&
+            mem_wren            === 1'b1     &&
+            imm_type            === IMM_S    &&
+            invalid_instruction === 1'b0)
+    else begin
+        errors++;
+        $error(
+            "[%s] Failed for instr=0x%08h | ", name, instr,
+            "opcode: exp=%b got=%b | ",        OP_STORE, opcode,
+            "rs1: exp=%0d got=%0d | ",         exp_rs1, rs1,
+            "rs2: exp=%0d got=%0d | ",         exp_rs2, rs2,
+            "alu_op: exp=%b got=%b | ",        ALU_ADD, alu_op,
+            "src_a: exp=0 got=%b | ",          alu_source_a,
+            "src_b: exp=1 got=%b | ",          alu_source_b,
+            "wren: exp=0 got=%b | ",           wren,
+            "mem_wren: exp=1 got=%b | ",       mem_wren,
+            "imm_type: exp=%b got=%b | ",      IMM_S, imm_type,
+            "invalid: exp=0 got=%b",           invalid_instruction
+        );
+    end
+endtask
+
 task automatic check_invalid(
         input logic [31:0] instr,
         input logic        exp_invalid_instr
@@ -122,6 +202,8 @@ task automatic check_invalid(
     );
     end
 endtask
+
+
 
 task automatic test_op_reg();
     // ADD x3, x1, x2      (funct7=0000000, funct3=000)
@@ -187,6 +269,28 @@ task automatic test_op_imm();
     check_op_imm("ADDI_NEG", 32'hFFB1_0093, 5'd1,  5'd2,  ALU_ADD);
 endtask
 
+task automatic test_lw();
+    // LW x5, 16(x2)
+    check_lw("LW_POS",  32'h0101_2283, 5'd5,  5'd2);
+
+    // LW x10, -4(x1)
+    check_lw("LW_NEG",  32'hFFC0_A503, 5'd10, 5'd1);
+
+    // LW x31, 0(x0)
+    check_lw("LW_ZERO", 32'h0000_2F83, 5'd31, 5'd0);
+endtask
+
+task automatic test_sw();
+    // SW x6, 8(x2)
+    check_sw("SW_POS",  32'h0061_2423, 5'd2, 5'd6);
+
+    // SW x12, -16(x4)
+    check_sw("SW_NEG",  32'hFEC2_2823, 5'd4, 5'd12);
+
+    // SW x31, 0(x0)
+    check_sw("SW_ZERO", 32'h01F0_2023, 5'd0, 5'd31);
+endtask
+
 task automatic test_invalid();
     check_invalid(32'hFE20_81B3, 1'b1); // Valid R-type opcode, illegal funct7
     check_invalid(32'h0000_0000, 1'b1); // All zeros (illegal)
@@ -198,6 +302,8 @@ endtask
 initial begin
     test_op_reg();
     test_invalid();
+    test_lw();
+    test_sw();
     test_op_imm();
 
     if (errors == 0) $display("decoder_tb: PASS");
