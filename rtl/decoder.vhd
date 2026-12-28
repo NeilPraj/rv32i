@@ -122,6 +122,18 @@ begin
                 o_alu_rs1 <= rs1;
                 o_rd <= rd;
                 o_imm_type <= IMM_I;
+                o_wb_sel <= WB_MEM;
+                o_alu_src_a <= '0';
+                o_alu_src_b <= '1';
+                
+                o_invalid_instr <= '0';
+
+                case funct3 is
+                    when 3x"2" => null;
+
+                when others =>
+                    o_invalid_instr <= '1';
+                end case;
 
                 
 
