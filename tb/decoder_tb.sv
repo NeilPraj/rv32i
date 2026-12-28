@@ -55,6 +55,8 @@ task automatic check_op_reg(
             alu_source_a        === 1'b0       &&
             alu_source_b        === 1'b0       &&
             wren                === 1'b1       &&
+            mem_wren            === 1'b0       &&
+            wb_sel              === WB_ALU     &&
             invalid_instruction === 1'b0)
     else begin
         errors++;
@@ -68,6 +70,8 @@ task automatic check_op_reg(
             "src_a: exp=0 got=%b | ",          alu_source_a,
             "src_b: exp=0 got=%b | ",          alu_source_b,
             "wren: exp=1 got=%b | ",           wren,
+            "mem_wren: exp=0 got=%b | ",       mem_wren,
+            "wb_sel: exp=%b got=%b | ",        WB_ALU, wb_sel,
             "invalid: exp=0 got=%b",           invalid_instruction
         );
     end
@@ -90,6 +94,8 @@ task automatic check_op_imm(
             alu_source_a        === 1'b0       &&
             alu_source_b        === 1'b1       &&
             wren                === 1'b1       &&
+            mem_wren            === 1'b0       &&
+            wb_sel              === WB_ALU     &&
             imm_type            === IMM_I      &&
             invalid_instruction === 1'b0)
     else begin
@@ -103,7 +109,9 @@ task automatic check_op_imm(
             "src_a: exp=0 got=%b | ",          alu_source_a,
             "src_b: exp=1 got=%b | ",          alu_source_b,
             "wren: exp=1 got=%b | ",           wren,
-            "imm_type: exp=000 got %b | ",     imm_type,
+            "mem_wren: exp=0 got=%b | ",       mem_wren,
+            "wb_sel: exp=%b got=%b | ",        WB_ALU, wb_sel,
+            "imm_type: exp=000 got=%b | ",     imm_type,
             "invalid: exp=0 got=%b",           invalid_instruction
         );
     end
@@ -192,14 +200,17 @@ task automatic check_invalid(
     instruction = instr;
     #1;
 
-    assert (exp_invalid_instr === invalid_instruction && wren === 1'b0)
+    assert (exp_invalid_instr === invalid_instruction &&
+            wren              === 1'b0                &&
+            mem_wren          === 1'b0)
     else begin
         errors++;
         $error(
-        "[INVALID CHECK] Failed for instr=0x%08h | ", instr,
-        "invalid: exp=%b got=%b | ",                     exp_invalid_instr, invalid_instruction,
-        "wren: exp=0 got=%b", wren
-    );
+            "[INVALID CHECK] Failed for instr=0x%08h | ", instr,
+            "invalid: exp=%b got=%b | ",                  exp_invalid_instr, invalid_instruction,
+            "wren: exp=0 got=%b | ",                      wren,
+            "mem_wren: exp=0 got=%b",                     mem_wren
+        );
     end
 endtask
 
@@ -297,6 +308,8 @@ task automatic test_invalid();
     check_invalid(32'hFFFF_FFFF, 1'b1); // All ones (illegal)
     // SLLI x10, x9, 4         (funct3=001, illegal imm[11:5]=0100000)
     check_invalid(32'h4044_9513, 1'b1);
+    check_invalid(32'h0081_3283, 1'b1); // Load with illegal funct3=011
+    check_invalid(32'hFE51_3E23, 1'b1); // Store with illegal funct3=011
 endtask
 
 initial begin
