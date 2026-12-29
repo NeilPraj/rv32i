@@ -246,7 +246,10 @@ begin
                 o_wb_sel <= WB_ALU;
                 o_invalid_instr <= '0';
                 o_alu_op <= ALU_ADD;
-
+            when OP_FENCE =>
+                if funct3 = 3x"0" then
+                    o_invalid_instr <= '0';
+                end if;
                 
 
             when others => null;

@@ -591,6 +591,16 @@ module decoder_tb;
         check_invalid(32'hFE20_ACE3, 1'b1); // Branch with illegal funct3=010
         check_invalid(32'hFE20_BCE3, 1'b1); // Branch with illegal funct3=011
         check_invalid(32'h0081_10E7, 1'b1); // JALR with illegal funct3=001
+
+        check_invalid(32'h0081_6283, 1'b1); // Load with illegal funct3=110
+        check_invalid(32'h0081_7283, 1'b1); // Load with illegal funct3=111
+        check_invalid(32'hFE51_4E23, 1'b1); // Store with illegal funct3=100
+        check_invalid(32'hFE51_5E23, 1'b1); // Store with illegal funct3=101
+
+        check_invalid(32'h0000_100F, 1'b1); // FENCE.I, an extension we don't have
+        check_invalid(32'h0000_0073, 1'b1); // ECALL, invalid until we have traps
+        check_invalid(32'h0010_0073, 1'b1); // EBREAK, invalid until we have traps
+
     endtask
 
     initial begin
