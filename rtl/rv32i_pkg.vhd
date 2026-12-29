@@ -25,10 +25,16 @@ package rv32i_pkg is
    constant OP_STORE : std_logic_vector(6 downto 0) := "0100011"; 
    constant OP_BRANCH: std_logic_vector(6 downto 0) := "1100011";
 
-
    constant WB_ALU : std_logic_vector(1 downto 0) := "00";
    constant WB_MEM : std_logic_vector(1 downto 0) := "01";
    constant WB_PC4 : std_logic_vector(1 downto 0) := "10";
+
+   constant BOP_BEQ  : std_logic_vector(2 downto 0) := "000";
+   constant BOP_BNE  : std_logic_vector(2 downto 0) := "001";
+   constant BOP_BLT  : std_logic_vector(2 downto 0) := "100";
+   constant BOP_BGE  : std_logic_vector(2 downto 0) := "101";
+   constant BOP_BLTU : std_logic_vector(2 downto 0) := "110";
+   constant BOP_BGEU : std_logic_vector(2 downto 0) := "111";
 
 
 end package; 

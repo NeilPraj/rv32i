@@ -17,6 +17,8 @@ module decoder_tb;
     logic        alu_source_b;
     logic        mem_wren;
     logic [1:0]  wb_sel;
+    logic        branch;
+    logic [2:0]  branch_op;
 
 decoder dut (
         .i_instr         (instruction),
@@ -31,7 +33,9 @@ decoder dut (
         .o_alu_src_a     (alu_source_a),
         .o_alu_src_b     (alu_source_b),
         .o_mem_wren      (mem_wren),
-        .o_wb_sel        (wb_sel)
+        .o_wb_sel        (wb_sel),
+        .o_branch        (branch),
+        .o_branch_op       (branch_op)
     );
 
 int errors = 0;
@@ -193,24 +197,29 @@ task automatic check_sw(
     end
 endtask
 
+
 task automatic check_branch(
         input string       name,
         input logic [31:0] instr,
         input logic [4:0]  exp_rs1,
-        input logic [4:0]  exp_rs2
+        input logic [4:0]  exp_rs2,
+        input logic [2:0]  exp_branch_op
 );
     instruction = instr;
     #1;
 
-    assert (opcode              === OP_BRANCH &&
-            rs1                 === exp_rs1   &&
-            rs2                 === exp_rs2   &&
-            alu_op              === ALU_ADD   &&
-            alu_source_a        === 1'b1      &&
-            alu_source_b        === 1'b1      &&
-            wren                === 1'b0      &&
-            mem_wren            === 1'b0      &&
-            imm_type            === IMM_B     &&
+    assert (opcode              === OP_BRANCH     &&
+            rs1                 === exp_rs1       &&
+            rs2                 === exp_rs2       &&
+            alu_op              === ALU_ADD       &&
+            alu_source_a        === 1'b1          &&
+            alu_source_b        === 1'b1          &&
+            wren                === 1'b0          &&
+            mem_wren            === 1'b0          &&
+            wb_sel              === WB_PC4        &&
+            imm_type            === IMM_B         &&
+            branch              === 1'b1          &&
+            branch_op           === exp_branch_op &&
             invalid_instruction === 1'b0)
     else begin
         errors++;
@@ -224,7 +233,10 @@ task automatic check_branch(
             "src_b: exp=1 got=%b | ",          alu_source_b,
             "wren: exp=0 got=%b | ",           wren,
             "mem_wren: exp=0 got=%b | ",       mem_wren,
+            "wb_sel: exp=%b got=%b | ",        WB_PC4, wb_sel,
             "imm_type: exp=%b got=%b | ",      IMM_B, imm_type,
+            "branch: exp=1 got=%b | ",         branch,
+            "branch_op: exp=%b got=%b | ",     exp_branch_op, branch_op,
             "invalid: exp=0 got=%b",           invalid_instruction
         );
     end
@@ -341,22 +353,22 @@ endtask
 
 task automatic test_branch();
     // BEQ x1, x2, 8       (funct3=000)
-    check_branch("BEQ",  32'h0020_8463, 5'd1,  5'd2);
+    check_branch("BEQ",  32'h0020_8463, 5'd1,  5'd2,  BOP_BEQ);
 
     // BNE x3, x4, 16      (funct3=001)
-    check_branch("BNE",  32'h0041_9863, 5'd3,  5'd4);
+    check_branch("BNE",  32'h0041_9863, 5'd3,  5'd4,  BOP_BNE);
 
     // BLT x5, x6, -8      (funct3=100)
-    check_branch("BLT",  32'hFE62_CCE3, 5'd5,  5'd6);
+    check_branch("BLT",  32'hFE62_CCE3, 5'd5,  5'd6,  BOP_BLT);
 
     // BGE x7, x8, 32      (funct3=101)
-    check_branch("BGE",  32'h0283_D063, 5'd7,  5'd8);
+    check_branch("BGE",  32'h0283_D063, 5'd7,  5'd8,  BOP_BGE);
 
     // BLTU x9, x10, 12    (funct3=110)
-    check_branch("BLTU", 32'h00A4_E663, 5'd9,  5'd10);
+    check_branch("BLTU", 32'h00A4_E663, 5'd9,  5'd10, BOP_BLTU);
 
     // BGEU x11, x12, -16  (funct3=111)
-    check_branch("BGEU", 32'hFEC5_F8E3, 5'd11, 5'd12);
+    check_branch("BGEU", 32'hFEC5_F8E3, 5'd11, 5'd12, BOP_BGEU);
 endtask
 
 task automatic test_invalid();

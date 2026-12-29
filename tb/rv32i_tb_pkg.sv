@@ -25,4 +25,11 @@ package rv32i_tb_pkg;
     localparam logic [1:0] WB_ALU = 2'b00;
     localparam logic [1:0] WB_MEM = 2'b01;
     localparam logic [1:0] WB_PC4 = 2'b10;
+
+    localparam logic [2:0] BOP_BEQ  = 3'b000;
+    localparam logic [2:0] BOP_BNE  = 3'b001;
+    localparam logic [2:0] BOP_BLT  = 3'b100;
+    localparam logic [2:0] BOP_BGE  = 3'b101;
+    localparam logic [2:0] BOP_BLTU = 3'b110;
+    localparam logic [2:0] BOP_BGEU = 3'b111;
 endpackage

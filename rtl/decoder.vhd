@@ -17,7 +17,9 @@ entity decoder is
         o_alu_src_a : out std_logic; -- 0 = REG_A 1 = PC
         o_alu_src_b : out std_logic; -- 0 = REG_B 1 = IMM
         o_mem_wren : out std_logic;
-        o_wb_sel : out std_logic_vector(1 downto 0)
+        o_wb_sel : out std_logic_vector(1 downto 0);
+        o_branch : out std_logic;
+        o_branch_op : out std_logic_vector(2 downto 0)
         );
 end entity decoder;
 
@@ -53,6 +55,9 @@ begin
 
         o_mem_wren <= '0';
         o_wb_sel <= WB_ALU;
+
+        o_branch <= '0';
+        o_branch_op <= BOP_BEQ;
 
         case opcode is 
             when OP_REG => 
@@ -160,20 +165,20 @@ begin
                 o_imm_type <= IMM_B;
                 o_alu_src_a <= '1';               
                 o_alu_src_b <= '1';
+                o_branch <= '1';
                 
                 o_invalid_instr <= '0';
                 case funct3 is
-                    when 3x"0" => null;
-                    when 3x"1" => null;
-                    when 3x"2" => null;
-                    when 3x"3" => null;
-                    when 3x"4" => null;
-                    when 3x"5" => null;
-                    when 3x"6" => null;
-                    when 3x"7" => null;
+                    when 3x"0" => o_branch_op <= BOP_BEQ;
+                    when 3x"1" => o_branch_op <= BOP_BNE;
+                    when 3x"4" => o_branch_op <= BOP_BLT;
+                    when 3x"5" => o_branch_op <= BOP_BGE;
+                    when 3x"6" => o_branch_op <= BOP_BLTU;
+                    when 3x"7" => o_branch_op <= BOP_BGEU;
 
                     when others =>
                         o_invalid_instr <= '1';
+                        o_branch <= '0';
                 end case;
 
                 
