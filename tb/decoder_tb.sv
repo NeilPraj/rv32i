@@ -20,6 +20,7 @@ module decoder_tb;
     logic        branch;
     logic [2:0]  branch_op;
     logic        jump;
+    logic [2:0]  mem_size;
 
     decoder dut (
         .i_instr         (instruction),
@@ -37,7 +38,8 @@ module decoder_tb;
         .o_wb_sel        (wb_sel),
         .o_branch        (branch),
         .o_branch_op     (branch_op),
-        .o_jump          (jump)
+        .o_jump          (jump),
+        .o_mem_size      (mem_size)
     );
 
     int errors = 0;
@@ -131,27 +133,29 @@ module decoder_tb;
         end
     endtask
 
-    task automatic check_lw(
+    task automatic check_load(
             input string       name,
             input logic [31:0] instr,
             input logic [4:0]  exp_rd,
-            input logic [4:0]  exp_rs1
+            input logic [4:0]  exp_rs1,
+            input logic [2:0]  exp_mem_size
     );
         instruction = instr;
         #1;
 
-        assert (opcode              === OP_LOAD &&
-                rd                  === exp_rd  &&
-                rs1                 === exp_rs1 &&
-                alu_op              === ALU_ADD &&
-                alu_source_a        === 1'b0    &&
-                alu_source_b        === 1'b1    &&
-                wren                === 1'b1    &&
-                mem_wren            === 1'b0    &&
-                wb_sel              === WB_MEM  &&
-                imm_type            === IMM_I   &&
-                branch              === 1'b0    &&
-                jump                === 1'b0    &&
+        assert (opcode              === OP_LOAD      &&
+                rd                  === exp_rd       &&
+                rs1                 === exp_rs1      &&
+                alu_op              === ALU_ADD      &&
+                alu_source_a        === 1'b0         &&
+                alu_source_b        === 1'b1         &&
+                wren                === 1'b1         &&
+                mem_wren            === 1'b0         &&
+                mem_size            === exp_mem_size &&
+                wb_sel              === WB_MEM       &&
+                imm_type            === IMM_I        &&
+                branch              === 1'b0         &&
+                jump                === 1'b0         &&
                 invalid_instruction === 1'b0)
         else begin
             errors++;
@@ -165,6 +169,7 @@ module decoder_tb;
                 "src_b: exp=1 got=%b | ",          alu_source_b,
                 "wren: exp=1 got=%b | ",           wren,
                 "mem_wren: exp=0 got=%b | ",       mem_wren,
+                "mem_size: exp=%b got=%b | ",      exp_mem_size, mem_size,
                 "wb_sel: exp=%b got=%b | ",        WB_MEM, wb_sel,
                 "imm_type: exp=%b got=%b | ",      IMM_I, imm_type,
                 "branch: exp=0 got=%b | ",         branch,
@@ -174,26 +179,28 @@ module decoder_tb;
         end
     endtask
 
-    task automatic check_sw(
+    task automatic check_store(
             input string       name,
             input logic [31:0] instr,
             input logic [4:0]  exp_rs1,
-            input logic [4:0]  exp_rs2
+            input logic [4:0]  exp_rs2,
+            input logic [2:0]  exp_mem_size
     );
         instruction = instr;
         #1;
 
-        assert (opcode              === OP_STORE &&
-                rs1                 === exp_rs1  &&
-                rs2                 === exp_rs2  &&
-                alu_op              === ALU_ADD  &&
-                alu_source_a        === 1'b0     &&
-                alu_source_b        === 1'b1     &&
-                wren                === 1'b0     &&
-                mem_wren            === 1'b1     &&
-                imm_type            === IMM_S    &&
-                branch              === 1'b0     &&
-                jump                === 1'b0     &&
+        assert (opcode              === OP_STORE     &&
+                rs1                 === exp_rs1      &&
+                rs2                 === exp_rs2      &&
+                alu_op              === ALU_ADD      &&
+                alu_source_a        === 1'b0         &&
+                alu_source_b        === 1'b1         &&
+                wren                === 1'b0         &&
+                mem_wren            === 1'b1         &&
+                mem_size            === exp_mem_size &&
+                imm_type            === IMM_S        &&
+                branch              === 1'b0         &&
+                jump                === 1'b0         &&
                 invalid_instruction === 1'b0)
         else begin
             errors++;
@@ -207,6 +214,7 @@ module decoder_tb;
                 "src_b: exp=1 got=%b | ",          alu_source_b,
                 "wren: exp=0 got=%b | ",           wren,
                 "mem_wren: exp=1 got=%b | ",       mem_wren,
+                "mem_size: exp=%b got=%b | ",      exp_mem_size, mem_size,
                 "imm_type: exp=%b got=%b | ",      IMM_S, imm_type,
                 "branch: exp=0 got=%b | ",         branch,
                 "jump: exp=0 got=%b | ",           jump,
@@ -476,26 +484,44 @@ module decoder_tb;
         check_op_imm("ADDI_NEG", 32'hFFB1_0093, 5'd1,  5'd2,  ALU_ADD);
     endtask
 
-    task automatic test_lw();
-        // LW x5, 16(x2)
-        check_lw("LW_POS",  32'h0101_2283, 5'd5,  5'd2);
+    task automatic test_load();
+        // LB x3, 4(x1)        (funct3=000)
+        check_load("LB",      32'h0040_8183, 5'd3,  5'd1, MEM_B);
 
-        // LW x10, -4(x1)
-        check_lw("LW_NEG",  32'hFFC0_A503, 5'd10, 5'd1);
+        // LH x6, -8(x4)       (funct3=001)
+        check_load("LH",      32'hFF82_1303, 5'd6,  5'd4, MEM_H);
 
-        // LW x31, 0(x0)
-        check_lw("LW_ZERO", 32'h0000_2F83, 5'd31, 5'd0);
+        // LW x5, 16(x2)       (funct3=010)
+        check_load("LW_POS",  32'h0101_2283, 5'd5,  5'd2, MEM_W);
+
+        // LW x10, -4(x1)      (funct3=010)
+        check_load("LW_NEG",  32'hFFC0_A503, 5'd10, 5'd1, MEM_W);
+
+        // LW x31, 0(x0)       (funct3=010)
+        check_load("LW_ZERO", 32'h0000_2F83, 5'd31, 5'd0, MEM_W);
+
+        // LBU x8, 12(x7)      (funct3=100)
+        check_load("LBU",     32'h00C3_C403, 5'd8,  5'd7, MEM_BU);
+
+        // LHU x12, 2(x9)      (funct3=101)
+        check_load("LHU",     32'h0024_D603, 5'd12, 5'd9, MEM_HU);
     endtask
 
-    task automatic test_sw();
-        // SW x6, 8(x2)
-        check_sw("SW_POS",  32'h0061_2423, 5'd2, 5'd6);
+    task automatic test_store();
+        // SB x3, 4(x1)        (funct3=000)
+        check_store("SB",      32'h0030_8223, 5'd1, 5'd3,  MEM_B);
 
-        // SW x12, -16(x4)
-        check_sw("SW_NEG",  32'hFEC2_2823, 5'd4, 5'd12);
+        // SH x8, -2(x5)       (funct3=001)
+        check_store("SH",      32'hFE82_9F23, 5'd5, 5'd8,  MEM_H);
 
-        // SW x31, 0(x0)
-        check_sw("SW_ZERO", 32'h01F0_2023, 5'd0, 5'd31);
+        // SW x6, 8(x2)        (funct3=010)
+        check_store("SW_POS",  32'h0061_2423, 5'd2, 5'd6,  MEM_W);
+
+        // SW x12, -16(x4)     (funct3=010)
+        check_store("SW_NEG",  32'hFEC2_2823, 5'd4, 5'd12, MEM_W);
+
+        // SW x31, 0(x0)       (funct3=010)
+        check_store("SW_ZERO", 32'h01F0_2023, 5'd0, 5'd31, MEM_W);
     endtask
 
     task automatic test_branch();
@@ -570,8 +596,8 @@ module decoder_tb;
     initial begin
         test_op_reg();
         test_op_imm();
-        test_lw();
-        test_sw();
+        test_load();
+        test_store();
         test_branch();
         test_jump();
         test_lui();

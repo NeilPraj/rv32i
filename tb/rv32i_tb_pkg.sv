@@ -26,7 +26,6 @@ package rv32i_tb_pkg;
     localparam logic [6:0] OP_LUI   = 7'b0110111;
     localparam logic [6:0] OP_AUIPC = 7'b0010111;
 
-
     localparam logic [1:0] WB_ALU = 2'b00;
     localparam logic [1:0] WB_MEM = 2'b01;
     localparam logic [1:0] WB_PC4 = 2'b10;
@@ -37,4 +36,10 @@ package rv32i_tb_pkg;
     localparam logic [2:0] BOP_BGE  = 3'b101;
     localparam logic [2:0] BOP_BLTU = 3'b110;
     localparam logic [2:0] BOP_BGEU = 3'b111;
+
+    localparam logic [2:0] MEM_B  = 3'b000; // byte, signed
+    localparam logic [2:0] MEM_H  = 3'b001; // halfword, signed
+    localparam logic [2:0] MEM_W  = 3'b010; // word
+    localparam logic [2:0] MEM_BU = 3'b100; // byte, unsigned
+    localparam logic [2:0] MEM_HU = 3'b101; // halfword, unsigned
 endpackage

@@ -20,7 +20,8 @@ entity decoder is
         o_wb_sel : out std_logic_vector(1 downto 0);
         o_branch : out std_logic;
         o_branch_op : out std_logic_vector(2 downto 0);
-        o_jump : out std_logic
+        o_jump : out std_logic;
+        o_mem_size : out std_logic_vector(2 downto 0)
         );
 end entity decoder;
 
@@ -62,6 +63,8 @@ begin
         o_branch_op <= BOP_BEQ;
 
         o_jump <= '0';
+
+        o_mem_size <= MEM_W;
 
         case opcode is 
             when OP_REG => 
@@ -139,11 +142,20 @@ begin
                 o_wren <= '1';
 
                 case funct3 is
-                    when 3x"2" => null;
+                    when 3x"0" =>
+                        o_mem_size <= MEM_B;
+                    when 3x"1" =>
+                        o_mem_size <= MEM_H;
+                    when 3x"2" => 
+                        o_mem_size <= MEM_W; --default lw
+                    when 3x"4" =>
+                        o_mem_size <= MEM_BU;
+                    when 3x"5" =>
+                        o_mem_size <= MEM_HU;
 
-                when others =>
-                    o_invalid_instr <= '1';
-                    o_wren <= '0';
+                    when others =>
+                        o_invalid_instr <= '1';
+                        o_wren <= '0';
                 end case;
             when OP_STORE =>
                 o_alu_op <= ALU_ADD;
@@ -157,7 +169,12 @@ begin
                 o_mem_wren <= '1';
 
                 case funct3 is
-                    when 3x"2" => null;
+                    when 3x"0" =>
+                        o_mem_size <= MEM_B;
+                    when 3x"1" =>
+                        o_mem_size <= MEM_H;
+                    when 3x"2" =>
+                        o_mem_size <= MEM_W; --default sw
                     when others =>
                         o_invalid_instr <= '1';
                         o_mem_wren <= '0';

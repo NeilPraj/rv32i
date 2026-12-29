@@ -40,5 +40,11 @@ package rv32i_pkg is
    constant BOP_BLTU : std_logic_vector(2 downto 0) := "110";
    constant BOP_BGEU : std_logic_vector(2 downto 0) := "111";
 
+   constant MEM_B  : std_logic_vector(2 downto 0) := "000"; -- byte, signed
+   constant MEM_H  : std_logic_vector(2 downto 0) := "001"; -- halfword, signed
+   constant MEM_W  : std_logic_vector(2 downto 0) := "010"; -- word
+   constant MEM_BU : std_logic_vector(2 downto 0) := "100"; -- byte, unsigned
+   constant MEM_HU : std_logic_vector(2 downto 0) := "101"; -- halfword, unsigned
+
 
 end package; 
