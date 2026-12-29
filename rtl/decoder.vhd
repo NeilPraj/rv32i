@@ -159,13 +159,13 @@ begin
                         o_mem_wren <= '0';
                 end case;
             when OP_BRANCH =>
-                o_wb_sel <= WB_PC4;
                 o_alu_rs1 <= rs1;
                 o_alu_rs2 <= rs2;
                 o_imm_type <= IMM_B;
                 o_alu_src_a <= '1';               
                 o_alu_src_b <= '1';
                 o_branch <= '1';
+                o_alu_op <= ALU_ADD;
                 
                 o_invalid_instr <= '0';
                 case funct3 is
