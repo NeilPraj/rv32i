@@ -19,7 +19,8 @@ entity decoder is
         o_mem_wren : out std_logic;
         o_wb_sel : out std_logic_vector(1 downto 0);
         o_branch : out std_logic;
-        o_branch_op : out std_logic_vector(2 downto 0)
+        o_branch_op : out std_logic_vector(2 downto 0);
+        o_jump : out std_logic
         );
 end entity decoder;
 
@@ -41,6 +42,7 @@ begin
     rs2 <= i_instr(24 downto 20);
     decode_instr : process(all)
     begin
+        --defaults
         o_alu_op <= (others => '0');
         o_alu_rs1 <= (others => '0');
         o_alu_rs2 <= (others => '0');
@@ -58,6 +60,8 @@ begin
 
         o_branch <= '0';
         o_branch_op <= BOP_BEQ;
+
+        o_jump <= '0';
 
         case opcode is 
             when OP_REG => 
@@ -180,11 +184,33 @@ begin
                         o_invalid_instr <= '1';
                         o_branch <= '0';
                 end case;
+            when OP_JAL =>
+                o_jump <= '1';
+                o_wren <= '1';
+                o_wb_sel <= WB_PC4;
+                o_rd <= rd;
+                o_alu_src_a <= '1';
+                o_alu_src_b <= '1';
+                o_imm_type <= IMM_J;
+                o_invalid_instr <= '0';
 
-                
+            when OP_JALR =>
+                o_jump <= '1';
+                o_wren <= '1';
+                o_wb_sel <= WB_PC4;
+                o_rd <= rd;
+                o_alu_rs1 <= rs1;
+                o_imm_type <= IMM_I;
+                o_alu_src_a <= '0';
+                o_alu_src_b <= '1';
 
-
-                
+                case funct3 is 
+                    when 3x"0" => o_invalid_instr <= '0';
+                    when others => 
+                        o_jump <= '0';
+                        o_invalid_instr <= '1';
+                        o_wren <= '0';
+                    end case;
 
             when others => null;
         end case;

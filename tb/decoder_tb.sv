@@ -19,6 +19,7 @@ module decoder_tb;
     logic [1:0]  wb_sel;
     logic        branch;
     logic [2:0]  branch_op;
+    logic        jump;
 
     decoder dut (
         .i_instr         (instruction),
@@ -35,7 +36,8 @@ module decoder_tb;
         .o_mem_wren      (mem_wren),
         .o_wb_sel        (wb_sel),
         .o_branch        (branch),
-        .o_branch_op     (branch_op)
+        .o_branch_op     (branch_op),
+        .o_jump          (jump)
     );
 
     int errors = 0;
@@ -247,6 +249,52 @@ module decoder_tb;
         end
     endtask
 
+    task automatic check_jump(
+            input string       name,
+            input logic [31:0] instr,
+            input logic [6:0]  exp_opcode,
+            input logic [4:0]  exp_rd,
+            input logic [4:0]  exp_rs1,
+            input logic        exp_src_a,
+            input logic [2:0]  exp_imm_type
+    );
+        instruction = instr;
+        #1;
+
+        assert (opcode              === exp_opcode   &&
+                rd                  === exp_rd       &&
+                rs1                 === exp_rs1      &&
+                alu_op              === ALU_ADD      &&
+                alu_source_a        === exp_src_a    &&
+                alu_source_b        === 1'b1         &&
+                wren                === 1'b1         &&
+                mem_wren            === 1'b0         &&
+                wb_sel              === WB_PC4       &&
+                imm_type            === exp_imm_type &&
+                branch              === 1'b0         &&
+                jump                === 1'b1         &&
+                invalid_instruction === 1'b0)
+        else begin
+            errors++;
+            $error(
+                "[%s] Failed for instr=0x%08h | ", name, instr,
+                "opcode: exp=%b got=%b | ",        exp_opcode, opcode,
+                "rd: exp=%0d got=%0d | ",          exp_rd, rd,
+                "rs1: exp=%0d got=%0d | ",         exp_rs1, rs1,
+                "alu_op: exp=%b got=%b | ",        ALU_ADD, alu_op,
+                "src_a: exp=%b got=%b | ",         exp_src_a, alu_source_a,
+                "src_b: exp=1 got=%b | ",          alu_source_b,
+                "wren: exp=1 got=%b | ",           wren,
+                "mem_wren: exp=0 got=%b | ",       mem_wren,
+                "wb_sel: exp=%b got=%b | ",        WB_PC4, wb_sel,
+                "imm_type: exp=%b got=%b | ",      exp_imm_type, imm_type,
+                "branch: exp=0 got=%b | ",         branch,
+                "jump: exp=1 got=%b | ",           jump,
+                "invalid: exp=0 got=%b",           invalid_instruction
+            );
+        end
+    endtask
+
     task automatic check_invalid(
             input logic [31:0] instr,
             input logic        exp_invalid_instr
@@ -376,6 +424,20 @@ module decoder_tb;
         check_branch("BGEU", 32'hFEC5_F8E3, 5'd11, 5'd12, BOP_BGEU);
     endtask
 
+    task automatic test_jump();
+        // JAL x1, 16          (positive offset)
+        check_jump("JAL_POS",  32'h0100_00EF, OP_JAL,  5'd1, 5'd0, 1'b1, IMM_J);
+
+        // JAL x0, -8          (negative offset, discard link)
+        check_jump("JAL_NEG",  32'hFF9F_F06F, OP_JAL,  5'd0, 5'd0, 1'b1, IMM_J);
+
+        // JALR x1, 0(x5)      (funct3=000, zero offset)
+        check_jump("JALR_POS", 32'h0002_80E7, OP_JALR, 5'd1, 5'd5, 1'b0, IMM_I);
+
+        // JALR x0, -4(x1)     (funct3=000, negative offset)
+        check_jump("JALR_NEG", 32'hFFC0_8067, OP_JALR, 5'd0, 5'd1, 1'b0, IMM_I);
+    endtask
+
     task automatic test_invalid();
         check_invalid(32'hFE20_81B3, 1'b1); // Valid R-type opcode, illegal funct7
         check_invalid(32'h0000_0000, 1'b1); // All zeros (illegal)
@@ -394,6 +456,7 @@ module decoder_tb;
         test_lw();
         test_sw();
         test_branch();
+        test_jump();
         test_invalid();
 
         if (errors == 0) $display("decoder_tb: PASS");
