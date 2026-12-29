@@ -193,7 +193,6 @@ begin
                 o_alu_src_b <= '1';
                 o_imm_type <= IMM_J;
                 o_invalid_instr <= '0';
-
             when OP_JALR =>
                 o_jump <= '1';
                 o_wren <= '1';
@@ -211,6 +210,27 @@ begin
                         o_invalid_instr <= '1';
                         o_wren <= '0';
                     end case;
+            when OP_LUI =>
+                o_rd <= rd;
+                o_imm_type <= IMM_U;
+                o_alu_src_a <= '0';
+                o_alu_src_b <= '1';
+                --RS1 shuold be x0 since ALU computes 0 + imm;
+                o_wren <= '1';
+                o_wb_sel <= WB_ALU;
+                o_invalid_instr <= '0';
+                o_alu_op <= ALU_ADD;
+            when OP_AUIPC =>
+                o_rd <= rd;
+                o_imm_type <= IMM_U;
+                o_alu_src_a <= '1';
+                o_alu_src_b <= '1';
+                o_wren <= '1';
+                o_wb_sel <= WB_ALU;
+                o_invalid_instr <= '0';
+                o_alu_op <= ALU_ADD;
+
+                
 
             when others => null;
         end case;

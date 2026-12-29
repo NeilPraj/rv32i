@@ -305,6 +305,88 @@ module decoder_tb;
         end
     endtask
 
+    task automatic check_lui(
+            input string       name,
+            input logic [31:0] instr,
+            input logic [4:0]  exp_rd
+    );
+        instruction = instr;
+        #1;
+
+        assert (opcode              === OP_LUI  &&
+                rd                  === exp_rd  &&
+                rs1                 === 5'd0    &&
+                alu_op              === ALU_ADD &&
+                alu_source_a        === 1'b0    &&
+                alu_source_b        === 1'b1    &&
+                wren                === 1'b1    &&
+                mem_wren            === 1'b0    &&
+                wb_sel              === WB_ALU  &&
+                imm_type            === IMM_U   &&
+                branch              === 1'b0    &&
+                jump                === 1'b0    &&
+                invalid_instruction === 1'b0)
+        else begin
+            errors++;
+            $error(
+                "[%s] Failed for instr=0x%08h | ", name, instr,
+                "opcode: exp=%b got=%b | ",        OP_LUI, opcode,
+                "rd: exp=%0d got=%0d | ",          exp_rd, rd,
+                "rs1: exp=0 got=%0d | ",           rs1,
+                "alu_op: exp=%b got=%b | ",        ALU_ADD, alu_op,
+                "src_a: exp=0 got=%b | ",          alu_source_a,
+                "src_b: exp=1 got=%b | ",          alu_source_b,
+                "wren: exp=1 got=%b | ",           wren,
+                "mem_wren: exp=0 got=%b | ",       mem_wren,
+                "wb_sel: exp=%b got=%b | ",        WB_ALU, wb_sel,
+                "imm_type: exp=%b got=%b | ",      IMM_U, imm_type,
+                "branch: exp=0 got=%b | ",         branch,
+                "jump: exp=0 got=%b | ",           jump,
+                "invalid: exp=0 got=%b",           invalid_instruction
+            );
+        end
+    endtask
+
+    task automatic check_auipc(
+            input string       name,
+            input logic [31:0] instr,
+            input logic [4:0]  exp_rd
+    );
+        instruction = instr;
+        #1;
+
+        assert (opcode              === OP_AUIPC &&
+                rd                  === exp_rd   &&
+                alu_op              === ALU_ADD  &&
+                alu_source_a        === 1'b1     &&
+                alu_source_b        === 1'b1     &&
+                wren                === 1'b1     &&
+                mem_wren            === 1'b0     &&
+                wb_sel              === WB_ALU   &&
+                imm_type            === IMM_U    &&
+                branch              === 1'b0     &&
+                jump                === 1'b0     &&
+                invalid_instruction === 1'b0)
+        else begin
+            errors++;
+            $error(
+                "[%s] Failed for instr=0x%08h | ", name, instr,
+                "opcode: exp=%b got=%b | ",        OP_AUIPC, opcode,
+                "rd: exp=%0d got=%0d | ",          exp_rd, rd,
+                "alu_op: exp=%b got=%b | ",        ALU_ADD, alu_op,
+                "src_a: exp=1 got=%b | ",          alu_source_a,
+                "src_b: exp=1 got=%b | ",          alu_source_b,
+                "wren: exp=1 got=%b | ",           wren,
+                "mem_wren: exp=0 got=%b | ",       mem_wren,
+                "wb_sel: exp=%b got=%b | ",        WB_ALU, wb_sel,
+                "imm_type: exp=%b got=%b | ",      IMM_U, imm_type,
+                "branch: exp=0 got=%b | ",         branch,
+                "jump: exp=0 got=%b | ",           jump,
+                "invalid: exp=0 got=%b",           invalid_instruction
+            );
+        end
+    endtask
+
     task automatic check_invalid(
             input logic [31:0] instr,
             input logic        exp_invalid_instr
@@ -450,6 +532,28 @@ module decoder_tb;
         check_jump("JALR_NEG", 32'hFFC0_8067, OP_JALR, 5'd0, 5'd1, 1'b0, IMM_I);
     endtask
 
+    task automatic test_lui();
+        // LUI x5, 0x12345
+        check_lui("LUI_BASIC", 32'h1234_52B7, 5'd5);
+
+        // LUI x31, 0xFFFFF    (non-zero bits in [19:15] to verify rs1 stays x0)
+        check_lui("LUI_ONES",  32'hFFFF_FFB7, 5'd31);
+
+        // LUI x0, 0x00000
+        check_lui("LUI_ZERO",  32'h0000_0037, 5'd0);
+    endtask
+
+    task automatic test_auipc();
+        // AUIPC x2, 0x10000
+        check_auipc("AUIPC_BASIC", 32'h1000_0117, 5'd2);
+
+        // AUIPC x15, 0xABCDE
+        check_auipc("AUIPC_MIXED", 32'hABCD_E797, 5'd15);
+
+        // AUIPC x0, 0x00000
+        check_auipc("AUIPC_ZERO",  32'h0000_0017, 5'd0);
+    endtask
+
     task automatic test_invalid();
         check_invalid(32'hFE20_81B3, 1'b1); // Valid R-type opcode, illegal funct7
         check_invalid(32'h0000_0000, 1'b1); // All zeros (illegal)
@@ -470,6 +574,8 @@ module decoder_tb;
         test_sw();
         test_branch();
         test_jump();
+        test_lui();
+        test_auipc();
         test_invalid();
 
         if (errors == 0) $display("decoder_tb: PASS");

@@ -23,6 +23,9 @@ package rv32i_tb_pkg;
     localparam logic [6:0] OP_BRANCH= 7'b1100011;
     localparam logic [6:0] OP_JAL   = 7'b1101111;
     localparam logic [6:0] OP_JALR  = 7'b1100111;
+    localparam logic [6:0] OP_LUI   = 7'b0110111;
+    localparam logic [6:0] OP_AUIPC = 7'b0010111;
+
 
     localparam logic [1:0] WB_ALU = 2'b00;
     localparam logic [1:0] WB_MEM = 2'b01;
