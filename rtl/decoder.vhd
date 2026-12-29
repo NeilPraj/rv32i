@@ -1,6 +1,5 @@
 library ieee;
 use ieee.std_logic_1164.all;
-use ieee.numeric_std.all; 
 use work.rv32i_pkg.all;
 
 entity decoder is 
@@ -137,7 +136,6 @@ begin
                     o_invalid_instr <= '1';
                     o_wren <= '0';
                 end case;
-
             when OP_STORE =>
                 o_alu_op <= ALU_ADD;
                 o_alu_rs1 <= rs1;
@@ -154,6 +152,28 @@ begin
                     when others =>
                         o_invalid_instr <= '1';
                         o_mem_wren <= '0';
+                end case;
+            when OP_BRANCH =>
+                o_wb_sel <= WB_PC4;
+                o_alu_rs1 <= rs1;
+                o_alu_rs2 <= rs2;
+                o_imm_type <= IMM_B;
+                o_alu_src_a <= '1';               
+                o_alu_src_b <= '1';
+                
+                o_invalid_instr <= '0';
+                case funct3 is
+                    when 3x"0" => null;
+                    when 3x"1" => null;
+                    when 3x"2" => null;
+                    when 3x"3" => null;
+                    when 3x"4" => null;
+                    when 3x"5" => null;
+                    when 3x"6" => null;
+                    when 3x"7" => null;
+
+                    when others =>
+                        o_invalid_instr <= '1';
                 end case;
 
                 

@@ -193,6 +193,43 @@ task automatic check_sw(
     end
 endtask
 
+task automatic check_branch(
+        input string       name,
+        input logic [31:0] instr,
+        input logic [4:0]  exp_rs1,
+        input logic [4:0]  exp_rs2
+);
+    instruction = instr;
+    #1;
+
+    assert (opcode              === OP_BRANCH &&
+            rs1                 === exp_rs1   &&
+            rs2                 === exp_rs2   &&
+            alu_op              === ALU_ADD   &&
+            alu_source_a        === 1'b1      &&
+            alu_source_b        === 1'b1      &&
+            wren                === 1'b0      &&
+            mem_wren            === 1'b0      &&
+            imm_type            === IMM_B     &&
+            invalid_instruction === 1'b0)
+    else begin
+        errors++;
+        $error(
+            "[%s] Failed for instr=0x%08h | ", name, instr,
+            "opcode: exp=%b got=%b | ",        OP_BRANCH, opcode,
+            "rs1: exp=%0d got=%0d | ",         exp_rs1, rs1,
+            "rs2: exp=%0d got=%0d | ",         exp_rs2, rs2,
+            "alu_op: exp=%b got=%b | ",        ALU_ADD, alu_op,
+            "src_a: exp=1 got=%b | ",          alu_source_a,
+            "src_b: exp=1 got=%b | ",          alu_source_b,
+            "wren: exp=0 got=%b | ",           wren,
+            "mem_wren: exp=0 got=%b | ",       mem_wren,
+            "imm_type: exp=%b got=%b | ",      IMM_B, imm_type,
+            "invalid: exp=0 got=%b",           invalid_instruction
+        );
+    end
+endtask
+
 task automatic check_invalid(
         input logic [31:0] instr,
         input logic        exp_invalid_instr
@@ -302,6 +339,26 @@ task automatic test_sw();
     check_sw("SW_ZERO", 32'h01F0_2023, 5'd0, 5'd31);
 endtask
 
+task automatic test_branch();
+    // BEQ x1, x2, 8       (funct3=000)
+    check_branch("BEQ",  32'h0020_8463, 5'd1,  5'd2);
+
+    // BNE x3, x4, 16      (funct3=001)
+    check_branch("BNE",  32'h0041_9863, 5'd3,  5'd4);
+
+    // BLT x5, x6, -8      (funct3=100)
+    check_branch("BLT",  32'hFE62_CCE3, 5'd5,  5'd6);
+
+    // BGE x7, x8, 32      (funct3=101)
+    check_branch("BGE",  32'h0283_D063, 5'd7,  5'd8);
+
+    // BLTU x9, x10, 12    (funct3=110)
+    check_branch("BLTU", 32'h00A4_E663, 5'd9,  5'd10);
+
+    // BGEU x11, x12, -16  (funct3=111)
+    check_branch("BGEU", 32'hFEC5_F8E3, 5'd11, 5'd12);
+endtask
+
 task automatic test_invalid();
     check_invalid(32'hFE20_81B3, 1'b1); // Valid R-type opcode, illegal funct7
     check_invalid(32'h0000_0000, 1'b1); // All zeros (illegal)
@@ -318,6 +375,7 @@ initial begin
     test_lw();
     test_sw();
     test_op_imm();
+    test_branch();
 
     if (errors == 0) $display("decoder_tb: PASS");
     else             $display("decoder_tb: FAIL, %0d check(s) failed", errors);
