@@ -600,7 +600,7 @@ module decoder_tb;
         check_invalid(32'h0000_100F, 1'b1); // FENCE.I, an extension we don't have
         check_invalid(32'h0000_0073, 1'b1); // ECALL, invalid until we have traps
         check_invalid(32'h0010_0073, 1'b1); // EBREAK, invalid until we have traps
-
+        check_invalid(32'h0FF0_000F, 1'b0); // FENCE: valid, but does nothing
     endtask
 
     initial begin
