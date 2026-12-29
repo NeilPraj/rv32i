@@ -64,6 +64,7 @@ module decoder_tb;
                 mem_wren            === 1'b0       &&
                 wb_sel              === WB_ALU     &&
                 branch              === 1'b0       &&
+                jump                === 1'b0       &&
                 invalid_instruction === 1'b0)
         else begin
             errors++;
@@ -80,6 +81,7 @@ module decoder_tb;
                 "mem_wren: exp=0 got=%b | ",       mem_wren,
                 "wb_sel: exp=%b got=%b | ",        WB_ALU, wb_sel,
                 "branch: exp=0 got=%b | ",         branch,
+                "jump: exp=0 got=%b | ",           jump,
                 "invalid: exp=0 got=%b",           invalid_instruction
             );
         end
@@ -106,6 +108,7 @@ module decoder_tb;
                 wb_sel              === WB_ALU     &&
                 imm_type            === IMM_I      &&
                 branch              === 1'b0       &&
+                jump                === 1'b0       &&
                 invalid_instruction === 1'b0)
         else begin
             errors++;
@@ -122,6 +125,7 @@ module decoder_tb;
                 "wb_sel: exp=%b got=%b | ",        WB_ALU, wb_sel,
                 "imm_type: exp=%b got=%b | ",      IMM_I, imm_type,
                 "branch: exp=0 got=%b | ",         branch,
+                "jump: exp=0 got=%b | ",           jump,
                 "invalid: exp=0 got=%b",           invalid_instruction
             );
         end
@@ -147,6 +151,7 @@ module decoder_tb;
                 wb_sel              === WB_MEM  &&
                 imm_type            === IMM_I   &&
                 branch              === 1'b0    &&
+                jump                === 1'b0    &&
                 invalid_instruction === 1'b0)
         else begin
             errors++;
@@ -163,6 +168,7 @@ module decoder_tb;
                 "wb_sel: exp=%b got=%b | ",        WB_MEM, wb_sel,
                 "imm_type: exp=%b got=%b | ",      IMM_I, imm_type,
                 "branch: exp=0 got=%b | ",         branch,
+                "jump: exp=0 got=%b | ",           jump,
                 "invalid: exp=0 got=%b",           invalid_instruction
             );
         end
@@ -187,6 +193,7 @@ module decoder_tb;
                 mem_wren            === 1'b1     &&
                 imm_type            === IMM_S    &&
                 branch              === 1'b0     &&
+                jump                === 1'b0     &&
                 invalid_instruction === 1'b0)
         else begin
             errors++;
@@ -202,6 +209,7 @@ module decoder_tb;
                 "mem_wren: exp=1 got=%b | ",       mem_wren,
                 "imm_type: exp=%b got=%b | ",      IMM_S, imm_type,
                 "branch: exp=0 got=%b | ",         branch,
+                "jump: exp=0 got=%b | ",           jump,
                 "invalid: exp=0 got=%b",           invalid_instruction
             );
         end
@@ -228,6 +236,7 @@ module decoder_tb;
                 imm_type            === IMM_B         &&
                 branch              === 1'b1          &&
                 branch_op           === exp_branch_op &&
+                jump                === 1'b0          &&
                 invalid_instruction === 1'b0)
         else begin
             errors++;
@@ -244,6 +253,7 @@ module decoder_tb;
                 "imm_type: exp=%b got=%b | ",      IMM_B, imm_type,
                 "branch: exp=1 got=%b | ",         branch,
                 "branch_op: exp=%b got=%b | ",     exp_branch_op, branch_op,
+                "jump: exp=0 got=%b | ",           jump,
                 "invalid: exp=0 got=%b",           invalid_instruction
             );
         end
@@ -305,7 +315,8 @@ module decoder_tb;
         assert (exp_invalid_instr === invalid_instruction &&
                 wren              === 1'b0                &&
                 mem_wren          === 1'b0                &&
-                branch            === 1'b0)
+                branch            === 1'b0                &&
+                jump              === 1'b0)
         else begin
             errors++;
             $error(
@@ -313,7 +324,8 @@ module decoder_tb;
                 "invalid: exp=%b got=%b | ",                  exp_invalid_instr, invalid_instruction,
                 "wren: exp=0 got=%b | ",                      wren,
                 "mem_wren: exp=0 got=%b | ",                  mem_wren,
-                "branch: exp=0 got=%b",                       branch
+                "branch: exp=0 got=%b | ",                    branch,
+                "jump: exp=0 got=%b",                         jump
             );
         end
     endtask
@@ -448,6 +460,7 @@ module decoder_tb;
         check_invalid(32'hFE51_3E23, 1'b1); // Store with illegal funct3=011
         check_invalid(32'hFE20_ACE3, 1'b1); // Branch with illegal funct3=010
         check_invalid(32'hFE20_BCE3, 1'b1); // Branch with illegal funct3=011
+        check_invalid(32'h0081_10E7, 1'b1); // JALR with illegal funct3=001
     endtask
 
     initial begin
