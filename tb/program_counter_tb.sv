@@ -20,22 +20,54 @@ program_counter dut (
 initial clk = 1'b0;
 always #5 clk = ~clk;
 
+task automatic reset_pc();
+    @(negedge clk)
+    rst_n = 1'b0;
+
+    @(posedge clk)
+    @(negedge clk)
+    $display("PC has been reset to 0x%0h", pc);
+    rst_n = 1'b1;
+
+endtask
+
+
 task automatic check_reset();
     @(negedge clk);
     rst_n = 1'b0;
+    take_target = 1'b0;
     repeat (5) @(posedge clk);
 
-    assert(pc === 32'h0000_0000)
-        else $error("After 5 cycles, expected pc = 0, got %0x", pc);
     @(negedge clk);
+    assert(pc === 32'h0)
+        else $error("After 5 cycles, expected pc = 0, got 0x%0h", pc);
+    @(negedge clk);
+    reset_pc();
     rst_n = 1'b1;
+
 endtask;
 
+task automatic check_pc_advances();
+    @(negedge clk);
+    rst_n = 1'b1;
+
+    repeat(5) @(posedge clk);
+
+    @(negedge clk);
+    assert(pc === 32'h0000_0018)
+        else $error("After 5 cycles expected pc = 0x18, got 0x%0h", pc);
+    reset_pc();
+endtask
+
 initial begin
+
+    //$monitor("t=%0t rst_n=%b pc=%h pc4=%h", $time, rst_n, pc, pc4);
     rst_n = 1'b1;
     take_target = 1'b0;
+    target = 32'h0;
 
     check_reset();
+    check_pc_advances();
 
 
     $finish;

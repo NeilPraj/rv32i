@@ -15,8 +15,7 @@ entity program_counter is
 end entity program_counter;
 
 architecture rtl of program_counter is
-    signal pc : std_logic_vector(31 downto 0);
-    signal pc4: std_logic_vector(31 downto 0);
+    signal pc : std_ulogic_vector(31 downto 0) := (others => '0');
 begin
     main : process(i_clk)
     begin
@@ -27,11 +26,11 @@ begin
                 if i_take_target = '1' then
                     pc <= i_target; 
                 else
-                    pc4 <= std_logic_vector(unsigned(pc) + integer(4));
+                    pc <= o_pc4;
                 end if;
             end if;
         end if;
     end process main;
     o_pc <= pc;
-    o_pc4 <= pc4;
+    o_pc4 <= std_logic_vector(unsigned(pc) + integer(4));
 end architecture rtl;
