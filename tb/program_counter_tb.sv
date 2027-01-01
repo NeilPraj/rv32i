@@ -1,0 +1,44 @@
+`timescale 1ns/1ps
+
+module program_counter_tb;
+    logic clk;
+    logic rst_n;
+    logic take_target;
+    logic [31:0] target;
+    logic [31:0] pc;
+    logic [31:0] pc4;
+
+program_counter dut (
+    .i_clk         (clk),
+    .i_rst_n       (rst_n),
+    .i_take_target (take_target),
+    .i_target      (target),
+    .o_pc          (pc),
+    .o_pc4         (pc4)
+);
+
+initial clk = 1'b0;
+always #5 clk = ~clk;
+
+task automatic check_reset();
+    @(negedge clk);
+    rst_n = 1'b0;
+    repeat (5) @(posedge clk);
+
+    assert(pc === 32'h0000_0000)
+        else $error("After 5 cycles, expected pc = 0, got %0x", pc);
+    @(negedge clk);
+    rst_n = 1'b1;
+endtask;
+
+initial begin
+    rst_n = 1'b1;
+    take_target = 1'b0;
+
+    check_reset();
+
+
+    $finish;
+end
+
+endmodule
