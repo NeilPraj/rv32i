@@ -4,7 +4,7 @@ module program_counter_tb;
     logic clk;
     logic rst_n;
     logic take_target;
-    logic [31:0] target;
+    logic [31:1] target;
     logic [31:0] pc;
     logic [31:0] pc4;
 
@@ -27,7 +27,6 @@ task automatic reset_pc();
     @(posedge clk)
     @(negedge clk)
     $display("PC has been reset to 0x%0h", pc);
-    rst_n = 1'b1;
 
 endtask
 
@@ -48,14 +47,18 @@ task automatic check_reset();
 endtask;
 
 task automatic check_pc_advances();
+
+    reset_pc();
     @(negedge clk);
     rst_n = 1'b1;
 
     repeat(5) @(posedge clk);
 
     @(negedge clk);
-    assert(pc === 32'h0000_0018)
-        else $error("After 5 cycles expected pc = 0x18, got 0x%0h", pc);
+    assert(pc === 32'h0000_0014)
+        else $error("After 5 cycles expected pc = 0x14, got 0x%0h", pc);
+    assert(pc4 === 32'h0000_0018)
+        else $error("After 5 cycles expected pc4 = 0x18 got 0x%0h", pc4);
     reset_pc();
 endtask
 

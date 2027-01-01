@@ -7,7 +7,7 @@ entity program_counter is
         i_clk           : in std_logic;
         i_rst_n         : in std_logic;
         i_take_target   : in std_logic;
-        i_target        : in std_logic_vector(31 downto 0);
+        i_target        : in std_logic_vector(31 downto 1);
 
         o_pc            : out std_logic_vector(31 downto 0);
         o_pc4           : out std_logic_vector(31 downto 0)
@@ -24,7 +24,7 @@ begin
                 pc <= (others => '0');
             else 
                 if i_take_target = '1' then
-                    pc <= i_target; 
+                    pc <= i_target & '0'; 
                 else
                     pc <= o_pc4;
                 end if;
