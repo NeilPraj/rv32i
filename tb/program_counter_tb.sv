@@ -40,10 +40,6 @@ task automatic check_reset();
     @(negedge clk);
     assert(pc === 32'h0)
         else $error("After 5 cycles, expected pc = 0, got 0x%0h", pc);
-    @(negedge clk);
-    reset_pc();
-    rst_n = 1'b1;
-
 endtask;
 
 task automatic check_pc_advances();
@@ -62,6 +58,24 @@ task automatic check_pc_advances();
     reset_pc();
 endtask
 
+task automatic check_pc_takes_target();
+    reset_pc();
+
+    @(negedge clk);
+    rst_n = 1'b1;
+    target = 31'hFFF_FFFF;
+    take_target = 1'b1;
+
+    @(posedge clk);
+    @(negedge clk);
+    assert (pc === 32'hFFFF_FFFE)
+        else $error("Expected pc = 0xFFFF_FFFE, got 0x%08h", pc);
+    assert (pc4 === 32'h0000_0002)
+        else $error("Expected wrap around pc4 = 0x0000_0002, got 0x%08h", pc4);
+    take_target = 1'b0;
+
+endtask;
+
 initial begin
 
     //$monitor("t=%0t rst_n=%b pc=%h pc4=%h", $time, rst_n, pc, pc4);
@@ -71,6 +85,7 @@ initial begin
 
     check_reset();
     check_pc_advances();
+    check_pc_takes_target();
 
 
     $finish;
