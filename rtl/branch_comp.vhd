@@ -3,7 +3,7 @@ use ieee.std_logic_1164.all;
 use ieee.NUMERIC_STD.all;
 use work.rv32i_pkg.all;
 
-entity branch_comparitor is
+entity branch_comparator is
     port(
         i_rs1 : in std_logic_vector(31 downto 0);
         i_rs2 : in std_logic_vector(31 downto 0);
@@ -11,9 +11,9 @@ entity branch_comparitor is
         
         o_taken : out std_ulogic
     );
-end entity branch_comparitor;
+end entity branch_comparator;
 
-architecture rtl of branch_comparitor is
+architecture rtl of branch_comparator is
     signal rs1_u, rs2_u : unsigned(31 downto 0);
     signal rs1_s, rs2_s : signed(31 downto 0);
 begin

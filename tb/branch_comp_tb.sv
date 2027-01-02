@@ -9,7 +9,7 @@ module branch_comp_tb;
 
     int errors = 0;
 
-    branch_comparitor dut (
+    branch_comparator dut (
         .i_rs1 (rs1),
         .i_rs2 (rs2),
         .i_branch_op (branch_op),
